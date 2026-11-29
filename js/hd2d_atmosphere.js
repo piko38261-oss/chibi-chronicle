@@ -1,18 +1,17 @@
 /**
  * =========================================================================
- * MODULE: HD-2D OCTOPATH ATMOSPHERE ENGINE (js/hd2d_atmosphere.js V3.5)
- * 1. Dramatic Light Tuning + Crossed Volumetric God Rays + Dappled Light
- * 2. Foreground Foliage Framing + Hanging Vines + Sunbeam Dust Motes
- * 3. [FIXED V3.5] Pre-Render Camera Duck (จับ PerspectiveCamera ตรงๆ +
- *    updateMatrixWorld + คืนค่ากล้องหลัง render ไม่ตีกับการหมุนกล้องเอง)
+ * MODULE: HD-2D OCTOPATH ATMOSPHERE ENGINE (js/hd2d_atmosphere.js V3.6-MOBILE)
+ * - เพิ่ม setLowQuality(enabled) เพื่อลดลำแสง ละอองแดด และเลเยอร์ซ้อนบนมือถือ
  * =========================================================================
  */
 window.HD2DAtmosphere = (() => {
   let sceneRef = null;
+  let propsGroup = null;
   let gradeOverlay = null;
   let hazeOverlay = null;
   let foliageOverlay = null;
   let canvasEl = null;
+  let lowQuality = false;
 
   let sceneLights = { ambient: [], hemi: [], dir: [] };
   let lanternHalos = [];
@@ -230,6 +229,7 @@ window.HD2DAtmosphere = (() => {
     const grp = new THREE.Group();
     grp.name = 'hd2d_octopath_rays';
     scene.add(grp);
+    propsGroup = grp;
 
     const raySpots = [
       { x: -12.5, y: 2.8, z:  4.0, w: 6.8, h: 16.0, op: 0.34 },
@@ -338,7 +338,7 @@ window.HD2DAtmosphere = (() => {
   }
 
   function applyZoneVisuals(inForest, inSanctum, isNight) {
-    const key = `${inForest ? 'F' : inSanctum ? 'S' : 'B'}_${isNight ? 'N' : 'D'}`;
+    const key = `${inForest ? 'F' : inSanctum ? 'S' : 'B'}_${isNight ? 'N' : 'D'}_${lowQuality ? 'L' : 'H'}`;
     if (key === lastVisualKey) return;
     lastVisualKey = key;
 
@@ -352,31 +352,41 @@ window.HD2DAtmosphere = (() => {
     });
 
     if (gradeOverlay) {
-      if (isNight) {
-        gradeOverlay.style.background = inForest
-          ? 'radial-gradient(circle at 50% 45%, rgba(20, 184, 166, 0.18), rgba(4, 14, 28, 0.72))'
-          : inSanctum
-            ? 'radial-gradient(circle at 50% 45%, rgba(168, 85, 247, 0.26), rgba(10, 4, 24, 0.76))'
-            : 'radial-gradient(circle at 50% 45%, rgba(251, 146, 60, 0.16), rgba(8, 14, 34, 0.72))';
+      if (lowQuality) {
+        gradeOverlay.style.opacity = '0.0';
       } else {
-        gradeOverlay.style.background = inForest
-          ? 'radial-gradient(circle at 48% 42%, rgba(255, 198, 96, 0.18), rgba(14, 28, 12, 0.46))'
-          : inSanctum
-            ? 'radial-gradient(circle at 50% 45%, rgba(192, 132, 252, 0.18), rgba(24, 12, 42, 0.44))'
-            : 'radial-gradient(circle at 48% 42%, rgba(255, 196, 92, 0.20), rgba(54, 26, 10, 0.36))';
+        gradeOverlay.style.opacity = '0.32';
+        if (isNight) {
+          gradeOverlay.style.background = inForest
+            ? 'radial-gradient(circle at 50% 45%, rgba(20, 184, 166, 0.18), rgba(4, 14, 28, 0.72))'
+            : inSanctum
+              ? 'radial-gradient(circle at 50% 45%, rgba(168, 85, 247, 0.26), rgba(10, 4, 24, 0.76))'
+              : 'radial-gradient(circle at 50% 45%, rgba(251, 146, 60, 0.16), rgba(8, 14, 34, 0.72))';
+        } else {
+          gradeOverlay.style.background = inForest
+            ? 'radial-gradient(circle at 48% 42%, rgba(255, 198, 96, 0.18), rgba(14, 28, 12, 0.46))'
+            : inSanctum
+              ? 'radial-gradient(circle at 50% 45%, rgba(192, 132, 252, 0.18), rgba(24, 12, 42, 0.44))'
+              : 'radial-gradient(circle at 48% 42%, rgba(255, 196, 92, 0.20), rgba(54, 26, 10, 0.36))';
+        }
       }
     }
 
     if (hazeOverlay) {
-      hazeOverlay.style.background = isNight
-        ? 'radial-gradient(ellipse at 20% 0%, rgba(125, 211, 252, 0.18) 0%, transparent 62%)'
-        : inSanctum
-          ? 'radial-gradient(ellipse at 50% 0%, rgba(216, 180, 254, 0.24) 0%, transparent 65%)'
-          : 'radial-gradient(ellipse at 22% 0%, rgba(255, 224, 145, 0.34) 0%, rgba(251, 170, 56, 0.10) 36%, transparent 68%)';
+      if (lowQuality) {
+        hazeOverlay.style.opacity = '0.0';
+      } else {
+        hazeOverlay.style.opacity = '0.45';
+        hazeOverlay.style.background = isNight
+          ? 'radial-gradient(ellipse at 20% 0%, rgba(125, 211, 252, 0.18) 0%, transparent 62%)'
+          : inSanctum
+            ? 'radial-gradient(ellipse at 50% 0%, rgba(216, 180, 254, 0.24) 0%, transparent 65%)'
+            : 'radial-gradient(ellipse at 22% 0%, rgba(255, 224, 145, 0.34) 0%, rgba(251, 170, 56, 0.10) 36%, transparent 68%)';
+      }
     }
 
     if (foliageOverlay) {
-      foliageOverlay.style.opacity = inForest ? '0.92' : '0.25';
+      foliageOverlay.style.opacity = lowQuality ? '0.0' : (inForest ? '0.92' : '0.25');
     }
 
     if (canvasEl) {
@@ -384,7 +394,26 @@ window.HD2DAtmosphere = (() => {
     }
   }
 
-  /** คำนวณน้ำหนักการมุดกล้อง (0..1) ตรงโซนซุ้มประตู South City Gate */
+  function setLowQuality(enabled) {
+    lowQuality = Boolean(enabled);
+    lastVisualKey = '';
+    if (propsGroup) {
+      propsGroup.visible = !lowQuality;
+    }
+    if (lowQuality) {
+      for (let i = 0; i < godRays.length; i++) {
+        godRays[i].mesh.visible = false;
+        dappledPools[i].mesh.visible = false;
+      }
+      for (let i = 0; i < sunMotes.length; i++) {
+        sunMotes[i].mesh.visible = false;
+      }
+      for (let i = 0; i < lanternHalos.length; i++) {
+        lanternHalos[i].halo.visible = false;
+      }
+    }
+  }
+
   function computeGateDuckTarget(hx, hz) {
     const xWeight = Math.max(0, Math.min(1, (8.8 - Math.abs(hx)) / 2.2));
     if (xWeight <= 0) return 0;
@@ -398,7 +427,6 @@ window.HD2DAtmosphere = (() => {
     return xWeight * zWeight;
   }
 
-  /** ดักขยับกล้องก่อน render จริง แล้วคืนค่ากล้องเดิมหลังวาดเสร็จ (ไม่ตีกับการหมุนกล้องมือ) */
   function patchRendererPreRender() {
     if (!window.THREE || !THREE.WebGLRenderer || THREE.WebGLRenderer.prototype.__hd2dDuckPatched) return;
     const origRender = THREE.WebGLRenderer.prototype.render;
@@ -428,7 +456,7 @@ window.HD2DAtmosphere = (() => {
             lastHero.z + leadZ * 0.2
           );
         }
-        cam.updateMatrixWorld(true);
+        cam.updateMatrixWorld();
       }
 
       const res = origRender.call(this, sc, cam);
@@ -436,7 +464,7 @@ window.HD2DAtmosphere = (() => {
       if (shouldMod) {
         cam.position.copy(savedPos);
         cam.quaternion.copy(savedQuat);
-        cam.updateMatrixWorld(true);
+        cam.updateMatrixWorld();
       }
       return res;
     };
@@ -445,6 +473,7 @@ window.HD2DAtmosphere = (() => {
 
   function init(scene) {
     sceneRef = scene;
+    propsGroup = null;
     sceneLights = { ambient: [], hemi: [], dir: [] };
     lanternHalos = [];
     godRays = [];
@@ -478,7 +507,12 @@ window.HD2DAtmosphere = (() => {
 
     applyZoneVisuals(inForest, inSanctum, isNight);
 
-    // 1. โคมไฟอุ่นฉ่ำ (Distance Culling <= 26m)
+    if (lowQuality) {
+      const targetDuck = computeGateDuckTarget(hx, hz);
+      duckAmount += (targetDuck - duckAmount) * (1 - Math.exp(-8.5 * dt));
+      return;
+    }
+
     const nightBoost = isNight ? 1.24 : 0.92;
     const cullSq = 26 * 26;
     for (let i = 0; i < lanternHalos.length; i++) {
@@ -496,7 +530,6 @@ window.HD2DAtmosphere = (() => {
       l.halo.material.opacity = isNight ? 0.80 : 0.54;
     }
 
-    // 2. ลำแสงรำไร & ดวงแสงลอดใบไม้ (Distance Culling <= 30m)
     const rayCullSq = 30 * 30;
     const dayRayHex = 0xffdf9e;
     const nightRayHex = 0x8ad4ff;
@@ -519,15 +552,15 @@ window.HD2DAtmosphere = (() => {
       r.mesh.position.x = r.baseX + Math.sin(elapsed * 0.55 + r.phase) * 0.32;
 
       p.mat.opacity = p.baseOp * (isNight ? 0.28 : 1.0) * shimmer;
-      p.mat.color.setHex(p.sanctum ? sanctumHex : (isNight ? nightRayHex : 0xffdc8a));
+      p.mat.color.setHex(r.sanctum ? sanctumHex : (isNight ? nightRayHex : 0xffdc8a));
       p.mesh.position.x = p.baseX + Math.sin(elapsed * 0.7 + p.phase) * 0.22;
     }
 
-    // 3. ละอองแดดสีทองรอบตัวผู้เล่น
     const moteHex = isNight ? (inForest ? 0x6ee7b7 : 0x93c5fd) : 0xffe8a3;
     for (let i = 0; i < sunMotes.length; i++) {
       const mt = sunMotes[i];
       const m = mt.mesh;
+      m.visible = true;
       m.position.x += (mt.vx + Math.sin(elapsed * 1.2 + mt.phase) * 0.18) * dt;
       m.position.y += mt.vy * dt;
       m.position.z += mt.vz * dt;
@@ -543,7 +576,6 @@ window.HD2DAtmosphere = (() => {
       }
     }
 
-    // 4. อัปเดตค่า Smooth Camera Lead + Gate Duck
     const leadDist = hero.isSitting ? 0.0 : 1.15;
     const targetLX = Math.sin(hero.facingAngle || 0) * leadDist;
     const targetLZ = Math.cos(hero.facingAngle || 0) * leadDist * 0.75;
@@ -555,5 +587,5 @@ window.HD2DAtmosphere = (() => {
     duckAmount += (targetDuck - duckAmount) * (1 - Math.exp(-8.5 * dt));
   }
 
-  return { init, update };
+  return { init, update, setLowQuality };
 })();
