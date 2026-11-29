@@ -1,0 +1,1713 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>CHIBI CHRONICLE // Pro 64×64 Sprite Sheet Studio (9 Classes + 27 Tier 2)</title>
+<style>
+  :root {
+    --bg: #0c0907;
+    --panel: #17120d;
+    --panel2: #211912;
+    --border: #8c5d27;
+    --border-hi: #f5c25b;
+    --text: #f3e8d2;
+    --muted: #b5a387;
+    --accent: #fbbf24;
+    --cyan: #38bdf8;
+    --emerald: #34d399;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0; height: 100%;
+    background: radial-gradient(circle at top, #1f160f 0%, var(--bg) 70%);
+    color: var(--text);
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    overflow: hidden;
+  }
+  .app {
+    display: grid;
+    grid-template-columns: 310px 1fr 300px;
+    grid-template-rows: 58px 1fr;
+    height: 100vh;
+    gap: 10px;
+    padding: 10px;
+  }
+  .panel {
+    background: linear-gradient(180deg, rgba(28,21,15,0.96), rgba(14,10,7,0.98));
+    border: 2px solid var(--border);
+    outline: 1px solid rgba(252,211,77,0.2);
+    outline-offset: -4px;
+    border-radius: 6px;
+    box-shadow: 0 10px 28px rgba(0,0,0,0.75);
+  }
+  header {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 18px;
+  }
+  .brand {
+    display: flex; align-items: center; gap: 12px;
+  }
+  .brand-badge {
+    background: linear-gradient(135deg, #b45309, #f59e0b);
+    color: #140d07; font-weight: 900; font-size: 12px;
+    padding: 4px 9px; border-radius: 4px; letter-spacing: 0.08em;
+  }
+  .brand h1 {
+    margin: 0; font-size: 16px; color: var(--accent); letter-spacing: 0.04em;
+  }
+  .brand small { color: var(--muted); font-size: 11px; display: block; }
+  .header-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+  .sidebar {
+    display: flex; flex-direction: column; gap: 10px;
+    padding: 12px; overflow-y: auto;
+  }
+  .section-title {
+    font-size: 11px; font-weight: 800; letter-spacing: 0.12em;
+    color: #d4a353; text-transform: uppercase;
+    border-bottom: 1px solid rgba(140,93,39,0.45);
+    padding-bottom: 5px; margin-bottom: 6px;
+  }
+  .class-grid {
+    display: grid; grid-template-columns: 1fr; gap: 5px;
+  }
+  .cls-btn {
+    display: flex; align-items: center; justify-content: space-between;
+    width: 100%; padding: 7px 10px; text-align: left;
+    background: linear-gradient(180deg, #251c14, #150f0a);
+    border: 1px solid #6b461e; border-radius: 4px;
+    color: var(--text); font-size: 12px; font-weight: 700;
+    cursor: pointer; transition: 0.12s;
+  }
+  .cls-btn:hover { border-color: var(--accent); transform: translateX(2px); }
+  .cls-btn.active {
+    background: linear-gradient(90deg, #6e4518, #3d250d);
+    border-color: var(--border-hi); color: #fffbeb;
+  }
+  .cls-dot {
+    width: 11px; height: 11px; border-radius: 50%;
+    border: 1px solid rgba(255,255,255,0.6); flex-shrink: 0;
+  }
+  .cls-sub { font-size: 10px; color: var(--muted); font-weight: 500; display: block; }
+
+  .t2-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 5px;
+  }
+  .btn {
+    padding: 7px 11px; font-size: 11px; font-weight: 700;
+    color: var(--text); background: linear-gradient(180deg, #2b2016, #16100b);
+    border: 1px solid var(--border); border-radius: 4px; cursor: pointer;
+    transition: 0.12s;
+  }
+  .btn:hover { border-color: var(--border-hi); transform: translateY(-1px); }
+  .btn.active {
+    background: linear-gradient(180deg, #9a6728, #5c3b16);
+    border-color: #fde047; color: #fffbeb;
+  }
+  .btn-primary {
+    background: linear-gradient(180deg, #d97706, #92400e);
+    border-color: #fde047; color: #fffbeb;
+  }
+  .btn-emerald {
+    background: linear-gradient(180deg, #059669, #065f46);
+    border-color: #6ee7b7; color: #ecfdf5;
+  }
+  .btn-cyan {
+    background: linear-gradient(180deg, #0284c7, #075985);
+    border-color: #7dd3fc; color: #f0f9ff;
+  }
+
+  .center-stage {
+    display: flex; flex-direction: column; padding: 12px; gap: 10px; overflow: hidden;
+  }
+  .stage-bar {
+    display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;
+  }
+  .sheet-wrap {
+    flex: 1; display: flex; align-items: center; justify-content: center;
+    overflow: auto; border-radius: 6px; border: 1px solid rgba(140,93,39,0.5);
+    position: relative; padding: 14px;
+  }
+  .bg-checker {
+    background-image:
+      linear-gradient(45deg, #1b1714 25%, transparent 25%),
+      linear-gradient(-45deg, #1b1714 25%, transparent 25%),
+      linear-gradient(45deg, transparent 75%, #1b1714 75%),
+      linear-gradient(-45deg, transparent 75%, #1b1714 75%);
+    background-size: 20px 20px;
+    background-position: 0 0, 0 10px, 10px -10px, -10px 0px;
+    background-color: #120f0d;
+  }
+  .bg-dark { background: #0a090c; }
+  .bg-forest { background: radial-gradient(circle, #243b1c, #13210e); }
+  .bg-bazaar { background: radial-gradient(circle, #6e5535, #362516); }
+
+  #sheet-canvas {
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+    box-shadow: 0 0 0 1px rgba(251,191,36,0.35), 0 14px 36px rgba(0,0,0,0.75);
+    cursor: crosshair;
+  }
+
+  .right-panel {
+    display: flex; flex-direction: column; gap: 10px;
+    padding: 12px; overflow-y: auto;
+  }
+  .preview-box {
+    display: flex; flex-direction: column; align-items: center; gap: 8px;
+    padding: 10px; border-radius: 6px; border: 1px solid rgba(140,93,39,0.5);
+  }
+  #preview-canvas {
+    width: 192px; height: 192px;
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+    border-radius: 4px;
+    border: 1px solid rgba(251,191,36,0.3);
+  }
+  .row-list { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; width: 100%; }
+  .ctrl-row {
+    display: flex; align-items: center; justify-content: space-between;
+    font-size: 11px; color: var(--muted); gap: 8px;
+  }
+  .ctrl-row input[type="range"] { flex: 1; accent-color: var(--accent); }
+  .toggle-row {
+    display: flex; align-items: center; justify-content: space-between;
+    font-size: 12px; padding: 4px 0;
+  }
+  .toggle-row input { accent-color: var(--accent); transform: scale(1.1); cursor: pointer; }
+
+  .meta-box {
+    background: #100c08; border: 1px solid rgba(140,93,39,0.4);
+    border-radius: 4px; padding: 8px; font-family: monospace; font-size: 11px;
+    color: #d6c5a3; line-height: 1.5;
+  }
+  .toast {
+    position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%);
+    background: #1a120b; border: 2px solid var(--emerald); color: #ecfdf5;
+    padding: 9px 18px; border-radius: 6px; font-size: 12px; font-weight: 700;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.85); display: none; z-index: 100;
+  }
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: #120d09; }
+  ::-webkit-scrollbar-thumb { background: #6b461e; border-radius: 3px; }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="panel">
+    <div class="brand">
+      <span class="brand-badge">64×64 PRO</span>
+      <div>
+        <h1>CHIBI CHRONICLE // PRO SPRITE SHEET STUDIO</h1>
+        <small>512×512 px (8×8 Grid) • Hue-Shifted 32-Bit Pixel Art • ครบทั้ง 9 อาชีพ + 27 คลาส 2 พร้อม JSON สำหรับ Three.js & Godot</small>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button class="btn btn-primary" id="btn-dl-png">⬇ ดาวน์โหลด PNG ตัวนี้</button>
+      <button class="btn btn-cyan" id="btn-dl-json">⬇ ดาวน์โหลด JSON ตัวนี้</button>
+      <button class="btn btn-emerald" id="btn-dl-zip-base">📦 โหลดครบ 9 อาชีพ (.ZIP)</button>
+      <button class="btn" id="btn-dl-zip-all" style="border-color:#c084fc;color:#f5d0fe;">✨ โหลดครบ 36 ชีต (คลาส 1+2 .ZIP)</button>
+    </div>
+  </header>
+
+  <!-- ซ้าย: เลือก 9 อาชีพ + คลาส 2 -->
+  <aside class="panel sidebar">
+    <div>
+      <div class="section-title">1. เลือกอาชีพหลัก (9 อาชีพ)</div>
+      <div id="class-list" class="class-grid"></div>
+    </div>
+    <div>
+      <div class="section-title">2. อัปเกรดคลาส 2 (Tier 2)</div>
+      <div id="tier2-list" class="t2-grid"></div>
+    </div>
+    <div>
+      <div class="section-title">3. ตั้งค่าการเรนเดอร์ & ส่งออก</div>
+      <label class="toggle-row">
+        <span>รวมเงาใต้เท้า (Contact Shadow)</span>
+        <input type="checkbox" id="opt-shadow" checked />
+      </label>
+      <label class="toggle-row">
+        <span>แสดงเส้นตาราง 64×64 (Preview Only)</span>
+        <input type="checkbox" id="opt-grid" checked />
+      </label>
+      <label class="toggle-row">
+        <span>แสดงเอฟเฟกต์อาวุธ/Smear/ประกาย</span>
+        <input type="checkbox" id="opt-vfx" checked />
+      </label>
+      <div class="ctrl-row" style="margin-top:6px;">
+        <span>ขนาดไฟล์ PNG:</span>
+        <select id="opt-scale" class="btn" style="padding:4px 8px;">
+          <option value="1" selected>1x Native (512×512 • 64px/ช่อง)</option>
+          <option value="2">2x Crisp (1024×1024 • 128px/ช่อง)</option>
+          <option value="4">4x Showcase (2048×2048 • 256px/ช่อง)</option>
+        </select>
+      </div>
+    </div>
+  </aside>
+
+  <!-- กลาง: แผ่น Sprite Sheet เต็ม 8x8 -->
+  <main class="panel center-stage">
+    <div class="stage-bar">
+      <div>
+        <strong id="stage-title" style="color:#fde68a;font-size:14px;">ไทม์ทราเวลเลอร์ (TIME TRAVELER)</strong>
+        <span id="hover-info" style="font-size:11px;color:#94a3b8;margin-left:10px;">เลื่อนเมาส์บนชีตเพื่อดูพิกัดเฟรม</span>
+      </div>
+      <div style="display:flex;gap:5px;align-items:center;">
+        <span style="font-size:11px;color:var(--muted);">พื้นหลัง:</span>
+        <button class="btn active" data-bg="bg-checker">โปร่งใส</button>
+        <button class="btn" data-bg="bg-dark">ดำ</button>
+        <button class="btn" data-bg="bg-bazaar">เมือง</button>
+        <button class="btn" data-bg="bg-forest">ป่า</button>
+        <span style="font-size:11px;color:var(--muted);margin-left:6px;">ซูม:</span>
+        <button class="btn" id="btn-zoom-1">1x</button>
+        <button class="btn active" id="btn-zoom-15">1.25x</button>
+      </div>
+    </div>
+    <div id="sheet-wrap" class="sheet-wrap bg-checker">
+      <canvas id="sheet-canvas" width="512" height="512"></canvas>
+    </div>
+  </main>
+
+  <!-- ขวา: พรีวิวแอนิเมชันสด + ข้อมูลแถว -->
+  <aside class="panel right-panel">
+    <div>
+      <div class="section-title">พรีวิวแอนิเมชันสด (3x Nearest)</div>
+      <div id="preview-wrap" class="preview-box bg-checker">
+        <canvas id="preview-canvas" width="64" height="64"></canvas>
+        <div style="display:flex;gap:6px;width:100%;justify-content:center;">
+          <button class="btn active" id="btn-play">⏸ เล่น/หยุด</button>
+          <button class="btn" id="btn-prev">◀ เฟรม</button>
+          <button class="btn" id="btn-next">เฟรม ▶</button>
+        </div>
+        <div class="ctrl-row" style="width:100%;">
+          <span>FPS: <b id="fps-val" style="color:#fde68a;">10</b></span>
+          <input type="range" id="fps-slider" min="4" max="18" value="10" />
+        </div>
+        <label class="toggle-row" style="width:100%;font-size:11px;">
+          <span>Onion Skin (เงาเฟรมก่อนหน้า)</span>
+          <input type="checkbox" id="opt-onion" />
+        </label>
+      </div>
+    </div>
+
+    <div>
+      <div class="section-title">เลือกแถวแอนิเมชัน (8 แถว)</div>
+      <div id="row-buttons" class="row-list"></div>
+    </div>
+
+    <div>
+      <div class="section-title">สเปก Sprite Sheet (Godot / Web)</div>
+      <div class="meta-box" id="meta-info"></div>
+    </div>
+  </aside>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<!-- โหลด classes_data.js ของโปรเจกต์ถ้ามีอยู่ข้างๆ (ถ้าเปิดแยกไฟล์เดี่ยวๆ ก็มีข้อมูลสำรองครบ 100%) -->
+<script src="js/classes_data.js" onerror="void 0"></script>
+<script>
+(() => {
+  // =========================================================================
+  // 1. ข้อมูลครบทั้ง 9 อาชีพ + 27 คลาส 2 (ใช้จาก js/classes_data.js ถ้ามี หรือใช้ชุดฝังในตัว)
+  // =========================================================================
+  const FALLBACK_CLASSES = [
+    {
+      id: 'time_traveler', nameTh: 'ไทม์ทราเวลเลอร์', nameEn: 'TIME TRAVELER', roleTh: 'ควบคุมเวลา / ดีบัฟ', color: '#f59e0b',
+      palette: { skin: '#ffe0c2', hair: '#2c221e', cloak: '#1b263b', accent: '#f59e0b', boots: '#332014', hatType: 'tophat', propType: 'clock' },
+      tier2: [
+        { id: 'chrono_breaker', nameTh: 'โครโน เบรกเกอร์', nameEn: 'CHRONO BREAKER', hair: '#1e1b2e', cloak: '#312e81', accent: '#38bdf8' },
+        { id: 'time_stopper',   nameTh: 'ไทม์ สต็อปเปอร์', nameEn: 'TIME STOPPER',   hair: '#cbd5e1', cloak: '#1e293b', accent: '#fbbf24' },
+        { id: 'rewinder',       nameTh: 'รีไวน์เดอร์',     nameEn: 'REWINDER',       hair: '#581c87', cloak: '#2e1065', accent: '#c084fc' },
+      ]
+    },
+    {
+      id: 'plague', nameTh: 'เพลากก์', nameEn: 'PLAGUE', roleTh: 'พิษต่อเนื่อง / กัดกร่อน', color: '#a855f7',
+      palette: { skin: '#e8d5c4', hair: '#27272a', cloak: '#221c29', accent: '#a855f7', boots: '#1c1917', hatType: 'plague_mask', propType: 'lantern_poison' },
+      tier2: [
+        { id: 'plague_bringer', nameTh: 'เพลากก์ บริงเกอร์', nameEn: 'PLAGUE BRINGER', hair: '#18181b', cloak: '#1a2e05', accent: '#84cc16' },
+        { id: 'alchemist',      nameTh: 'อัลเคมิสต์',       nameEn: 'ALCHEMIST',      hair: '#78350f', cloak: '#3b0764', accent: '#e879f9' },
+        { id: 'toxicologist',   nameTh: 'ท็อกซิโคโลจิสต์',  nameEn: 'TOXICOLOGIST',   hair: '#14532d', cloak: '#0f2922', accent: '#2dd4bf' },
+      ]
+    },
+    {
+      id: 'priest', nameTh: 'พรีสต์', nameEn: 'PRIEST', roleTh: 'ฟื้นฟู / แสงศักดิ์สิทธิ์', color: '#10b981',
+      palette: { skin: '#ffe4cc', hair: '#d97706', cloak: '#f1f5f9', accent: '#10b981', boots: '#78350f', hatType: 'circlet', propType: 'cross' },
+      tier2: [
+        { id: 'archbishop', nameTh: 'อาร์คบิชอป', nameEn: 'ARCHBISHOP', hair: '#fef08a', cloak: '#fffbeb', accent: '#f59e0b' },
+        { id: 'saint',      nameTh: 'เซนต์',      nameEn: 'SAINT',      hair: '#e0f2fe', cloak: '#f0f9ff', accent: '#38bdf8' },
+        { id: 'oracle',     nameTh: 'ออราเคิล',   nameEn: 'ORACLE',     hair: '#ddd6fe', cloak: '#f5f3ff', accent: '#a855f7' },
+      ]
+    },
+    {
+      id: 'knight', nameTh: 'ไนต์', nameEn: 'KNIGHT', roleTh: 'โล่ป้องกัน / แทงก์', color: '#38bdf8',
+      palette: { skin: '#ffe0c2', hair: '#b91c1c', cloak: '#334155', accent: '#38bdf8', boots: '#1e293b', hatType: 'knight_helm', propType: 'shield' },
+      tier2: [
+        { id: 'paladin',       nameTh: 'พาลาดิน',      nameEn: 'PALADIN',       hair: '#fde047', cloak: '#1e3a5f', accent: '#fbbf24' },
+        { id: 'royal_guard',   nameTh: 'รอยัล การ์ด',  nameEn: 'ROYAL GUARD',   hair: '#991b1b', cloak: '#450a0a', accent: '#f43f5e' },
+        { id: 'dragon_knight', nameTh: 'ดราก้อน ไนต์', nameEn: 'DRAGON KNIGHT', hair: '#1e293b', cloak: '#0f172a', accent: '#22d3ee' },
+      ]
+    },
+    {
+      id: 'bard', nameTh: 'บาร์ด', nameEn: 'BARD', roleTh: 'บัฟเสียงเพลง / คล่องตัว', color: '#ec4899',
+      palette: { skin: '#ffe2c6', hair: '#1e1b24', cloak: '#4c1d4b', accent: '#f472b6', boots: '#3f2212', hatType: 'bard_hat', propType: 'lute' },
+      tier2: [
+        { id: 'minstrel', nameTh: 'มินสเตรล', nameEn: 'MINSTREL', hair: '#7c2d12', cloak: '#065f46', accent: '#34d399' },
+        { id: 'maestro',  nameTh: 'มาเอสโตร', nameEn: 'MAESTRO',  hair: '#e2e8f0', cloak: '#312e81', accent: '#fbbf24' },
+        { id: 'siren',    nameTh: 'ไซเรน',    nameEn: 'SIREN',    hair: '#38bdf8', cloak: '#164e63', accent: '#2dd4bf' },
+      ]
+    },
+    {
+      id: 'wizard', nameTh: 'วิซาร์ด', nameEn: 'WIZARD', roleTh: 'เวทธาตุทำลายล้าง', color: '#0ea5e9',
+      palette: { skin: '#ffe4ce', hair: '#cbd5e1', cloak: '#1e3a8a', accent: '#38bdf8', boots: '#1e1b4b', hatType: 'wizard_hat', propType: 'staff_ice' },
+      tier2: [
+        { id: 'archmage',     nameTh: 'อาร์คเมจ',         nameEn: 'ARCHMAGE',     hair: '#f8fafc', cloak: '#4c1d95', accent: '#e879f9' },
+        { id: 'elementalist', nameTh: 'เอเลเมนทัลลิสต์',  nameEn: 'ELEMENTALIST', hair: '#fb923c', cloak: '#7c2d12', accent: '#fbbf24' },
+        { id: 'astral_sage',  nameTh: 'แอสทรัล เสจ',      nameEn: 'ASTRAL SAGE',  hair: '#93c5fd', cloak: '#0f172a', accent: '#22d3ee' },
+      ]
+    },
+    {
+      id: 'ranger', nameTh: 'เรนเจอร์', nameEn: 'RANGER', roleTh: 'ยิงธนูระยะไกล / คริ', color: '#22c55e',
+      palette: { skin: '#fcd5b5', hair: '#78350f', cloak: '#166534', accent: '#4ade80', boots: '#451a03', hatType: 'hood', propType: 'bow' },
+      tier2: [
+        { id: 'sniper',      nameTh: 'สไนเปอร์',      nameEn: 'SNIPER',      hair: '#1e293b', cloak: '#1e293b', accent: '#38bdf8' },
+        { id: 'beastmaster', nameTh: 'บีสต์มาสเตอร์', nameEn: 'BEASTMASTER', hair: '#9a3412', cloak: '#713f12', accent: '#fbbf24' },
+        { id: 'windrunner',  nameTh: 'วินด์รันเนอร์', nameEn: 'WINDRUNNER',  hair: '#ecfccb', cloak: '#065f46', accent: '#2dd4bf' },
+      ]
+    },
+    {
+      id: 'templar', nameTh: 'เทมพลาร์', nameEn: 'TEMPLAR', roleTh: 'ดาบศักดิ์สิทธิ์ / เพลิงพิพากษา', color: '#f43f5e',
+      palette: { skin: '#ffe0c2', hair: '#e2e8f0', cloak: '#7f1d1d', accent: '#fb7185', boots: '#27272a', hatType: 'crown', propType: 'greatsword' },
+      tier2: [
+        { id: 'blood_judge', nameTh: 'บลัด จัดจ์',   nameEn: 'BLOOD JUDGE', hair: '#450a0a', cloak: '#450a0a', accent: '#ef4444' },
+        { id: 'inquisitor',  nameTh: 'อินควิซิเตอร์', nameEn: 'INQUISITOR',  hair: '#f8fafc', cloak: '#1e1b4b', accent: '#f59e0b' },
+        { id: 'crusader',    nameTh: 'ครูเสดเดอร์',  nameEn: 'CRUSADER',    hair: '#fde047', cloak: '#991b1b', accent: '#fbbf24' },
+      ]
+    },
+    {
+      id: 'necromancer', nameTh: 'เนโครแมนเซอร์', nameEn: 'NECROMANCER', roleTh: 'อัญเชิญวิญญาณ / ดูดเลือด', color: '#14b8a6',
+      palette: { skin: '#e2e8f0', hair: '#94a3b8', cloak: '#181426', accent: '#2dd4bf', boots: '#0f172a', hatType: 'necro_hood', propType: 'soul_orb' },
+      tier2: [
+        { id: 'lich_lord',   nameTh: 'ลิช ลอร์ด',   nameEn: 'LICH LORD',   hair: '#e0f2fe', cloak: '#0f172a', accent: '#38bdf8' },
+        { id: 'soul_reaper', nameTh: 'โซล รีปเปอร์', nameEn: 'SOUL REAPER', hair: '#c084fc', cloak: '#2e1065', accent: '#e879f9' },
+        { id: 'bone_weaver', nameTh: 'โบน วีฟเวอร์', nameEn: 'BONE WEAVER', hair: '#d6d3d1', cloak: '#1c1917', accent: '#a3e635' },
+      ]
+    }
+  ];
+
+  const CLASSES = (window.ChibiClassesData && Array.isArray(window.ChibiClassesData.BASE_CLASSES))
+    ? window.ChibiClassesData.BASE_CLASSES
+    : FALLBACK_CLASSES;
+
+  const ANIM_ROWS = [
+    { row: 0, id: 'walk_down',  label: 'เดินลง (Down)',     frames: 8, fps: 10 },
+    { row: 1, id: 'walk_left',  label: 'เดินซ้าย (Left)',   frames: 8, fps: 10 },
+    { row: 2, id: 'walk_right', label: 'เดินขวา (Right)',   frames: 8, fps: 10 },
+    { row: 3, id: 'walk_up',    label: 'เดินขึ้น (Up)',     frames: 8, fps: 10 },
+    { row: 4, id: 'idle_blink', label: 'ยืน+กะพริบตา',      frames: 6, fps: 6  },
+    { row: 5, id: 'attack',     label: 'คอมโบโจมตี 3 จังหวะ', frames: 8, fps: 12 },
+    { row: 6, id: 'dash',       label: 'แดชหลบ (Dash)',     frames: 4, fps: 11 },
+    { row: 7, id: 'special',    label: 'นั่ง/โดนตี/ชนะ',    frames: 6, fps: 5  },
+  ];
+
+  const CELL = 64;
+  const COLS = 8;
+  const ROWS = 8;
+
+  // =========================================================================
+  // 2. เอนจินวาด Pixel Art 32-Bit (Hue-Shifted Ramp + Selective Outlining)
+  // =========================================================================
+  function hexToRgb(hex) {
+    const h = (hex || '#ffffff').replace('#', '');
+    return [parseInt(h.slice(0,2),16)||0, parseInt(h.slice(2,4),16)||0, parseInt(h.slice(4,6),16)||0];
+  }
+  function c255(v) { return Math.max(0, Math.min(255, Math.round(v))); }
+
+  function makeRamp(hex, isSkin = false) {
+    const [r, g, b] = hexToRgb(hex);
+    if (isSkin) {
+      return [
+        [c255(r*0.64), c255(g*0.44), c255(b*0.42), 255],
+        [c255(r*0.86), c255(g*0.72), c255(b*0.66), 255],
+        [r, g, b, 255],
+        [c255(r+14), c255(g+12), c255(b+8), 255],
+        [c255(r+28), c255(g+24), c255(b+16), 255],
+      ];
+    }
+    return [
+      [c255(r*0.34 + 10), c255(g*0.28 + 4),  c255(b*0.46 + 18), 255], // เงาลึกอมม่วง
+      [c255(r*0.62 + 6),  c255(g*0.58 + 3),  c255(b*0.72 + 10), 255], // เงากลาง
+      [r, g, b, 255],                                                 // สีฐาน
+      [c255(r*1.22 + 24), c255(g*1.18 + 18), c255(b*1.06 + 8),  255], // ไฮไลต์อุ่น
+      [c255(r*0.40 + 156),c255(g*0.40 + 150),c255(b*0.36 + 136),255], // สะท้อนแสงคม
+    ];
+  }
+
+  function createPainter(w, h) {
+    const buf = new Uint8ClampedArray(w * h * 4);
+    const put = (x, y, col) => {
+      const ix = Math.round(x), iy = Math.round(y);
+      if (ix < 0 || ix >= w || iy < 0 || iy >= h || !col || col[3] <= 0) return;
+      const idx = (iy * w + ix) * 4;
+      if (col[3] < 255 && buf[idx+3] > 0) {
+        const a = col[3] / 255;
+        buf[idx]   = c255(col[0]*a + buf[idx]*(1-a));
+        buf[idx+1] = c255(col[1]*a + buf[idx+1]*(1-a));
+        buf[idx+2] = c255(col[2]*a + buf[idx+2]*(1-a));
+        buf[idx+3] = Math.min(255, Math.max(buf[idx+3], col[3]));
+      } else {
+        buf[idx]=col[0]; buf[idx+1]=col[1]; buf[idx+2]=col[2]; buf[idx+3]=col[3];
+      }
+    };
+    const fillEllipse = (cx, cy, rx, ry, ramp, bias = 0, lightX = -0.42) => {
+      const ly = -0.54;
+      for (let y = Math.floor(cy-ry-1); y <= Math.ceil(cy+ry+1); y++) {
+        for (let x = Math.floor(cx-rx-1); x <= Math.ceil(cx+rx+1); x++) {
+          const nx = (x-cx)/Math.max(0.5, rx), ny = (y-cy)/Math.max(0.5, ry);
+          const d2 = nx*nx + ny*ny;
+          if (d2 <= 1.0) {
+            const nz = Math.sqrt(Math.max(0, 1 - d2));
+            const dot = nx*lightX + ny*ly + nz*0.66 + bias;
+            const col = dot > 0.90 ? ramp[4] : dot > 0.72 ? ramp[3] : dot > 0.36 ? ramp[2] : dot > 0.14 ? ramp[1] : ramp[0];
+            put(x, y, col);
+          }
+        }
+      }
+    };
+    const fillRect = (x0, y0, rw, rh, ramp) => {
+      for (let j = 0; j < rh; j++) {
+        for (let i = 0; i < rw; i++) {
+          const col = (j===0 && i>0 && i<rw-1) ? ramp[3]
+            : (i===0 && j<rh*0.6) ? ramp[3]
+            : (i===rw-1 || j>=rh-1) ? ramp[0]
+            : (i>=rw-2) ? ramp[1] : ramp[2];
+          put(x0+i, y0+j, col);
+        }
+      }
+    };
+    const drawLine = (x0, y0, x1, y1, col, thick = 1) => {
+      const steps = Math.max(Math.abs(x1-x0), Math.abs(y1-y0), 1);
+      for (let s = 0; s <= steps; s++) {
+        const px = x0 + (x1-x0)*(s/steps);
+        const py = y0 + (y1-y0)*(s/steps);
+        for (let ty = 0; ty < thick; ty++) for (let tx = 0; tx < thick; tx++) put(px+tx, py+ty, col);
+      }
+    };
+    // Selective Outlining: เส้นขอบนอกผสมสีวัสดุ 25% + โทนน้ำตาลอมม่วงเข้ม 75%
+    const addSelOutline = (tint = [24, 14, 22]) => {
+      const copy = new Uint8ClampedArray(buf);
+      const dirs = [[1,0],[-1,0],[0,1],[0,-1]];
+      for (let y = 0; y < h; y++) {
+        for (let x = 0; x < w; x++) {
+          const idx = (y*w+x)*4;
+          if (copy[idx+3] > 20) continue;
+          let cnt = 0, sr = 0, sg = 0, sb = 0;
+          for (let d = 0; d < 4; d++) {
+            const nx = x + dirs[d][0], ny = y + dirs[d][1];
+            if (nx>=0 && nx<w && ny>=0 && ny<h) {
+              const ni = (ny*w+nx)*4;
+              if (copy[ni+3] >= 220) { sr+=copy[ni]; sg+=copy[ni+1]; sb+=copy[ni+2]; cnt++; }
+            }
+          }
+          if (cnt > 0) {
+            buf[idx]   = c255((sr/cnt)*0.24 + tint[0]*0.76);
+            buf[idx+1] = c255((sg/cnt)*0.20 + tint[1]*0.80);
+            buf[idx+2] = c255((sb/cnt)*0.26 + tint[2]*0.74);
+            buf[idx+3] = 255;
+          }
+        }
+      }
+    };
+    return { buf, put, fillEllipse, fillRect, drawLine, addSelOutline };
+  }
+
+  function getEyeColor(baseId) {
+    return ({
+      time_traveler:'#38bdf8', plague:'#c084fc', priest:'#3b82f6',
+      knight:'#38bdf8', bard:'#22c55e', wizard:'#38bdf8',
+      ranger:'#22c55e', templar:'#fb7185', necromancer:'#2dd4bf',
+    })[baseId] || '#38bdf8';
+  }
+
+  // =========================================================================
+  // 3. วาดตัวละคร 1 เฟรมลงบนช่อง 64×64 (Bottom-Center Anchor ที่ x=32, y=58)
+  // =========================================================================
+  function renderFrameToBuffer(cls, t2, rowDef, frameIdx, opts) {
+    const p = createPainter(CELL, CELL);
+    const id = cls.id;
+    const pal = cls.palette;
+    const isT2 = Boolean(t2);
+    const style = {
+      hair: t2 ? t2.hair : pal.hair,
+      cloak: t2 ? t2.cloak : pal.cloak,
+      accent: t2 ? t2.accent : pal.accent,
+    };
+
+    const skin    = makeRamp(pal.skin || '#ffe0c2', true);
+    const hair    = makeRamp(style.hair);
+    const cloak   = makeRamp(style.cloak);
+    const acc     = makeRamp(style.accent);
+    const gold    = makeRamp('#e8ae2a');
+    const steel   = makeRamp(id === 'templar' ? '#58667c' : '#a8b8cc');
+    const leather = makeRamp('#6b3f1d');
+    const boots   = makeRamp((id==='knight'||id==='templar') ? (id==='templar'?'#4e5b70':'#8fa3ba') : (pal.boots||'#3b2314'));
+    const dark    = makeRamp('#262030');
+    const wood    = makeRamp('#824b22');
+    const white   = [255, 255, 255, 255];
+    const eyeRgb  = hexToRgb(getEyeColor(id));
+    const eyeDark = [c255(eyeRgb[0]*0.38), c255(eyeRgb[1]*0.38), c255(eyeRgb[2]*0.38), 255];
+    const eyeMid  = [eyeRgb[0], eyeRgb[1], eyeRgb[2], 255];
+    const eyeHi   = [c255(eyeRgb[0]*0.55+115), c255(eyeRgb[1]*0.55+115), c255(eyeRgb[2]*0.55+115), 255];
+
+    // คำนวณ Pose ตาม Row & Frame
+    let dir = 'down'; // 'down' | 'left' | 'right' | 'up'
+    let expr = 'normal'; // 'normal' | 'blink' | 'focus' | 'hurt' | 'happy'
+    let bodyY = 0; // offset Y ของลำตัว (ลบ = ลอยขึ้น, บวก = ย่อลง)
+    let headY = 0; // offset Y ของหัว (1-frame delay!)
+    let bodyX = 0;
+    let lLegY = 0, rLegY = 0, lLegX = 0, rLegX = 0;
+    let lArmY = 0, rArmY = 0, lArmX = 0, rArmX = 0;
+    let capeSway = 0;
+    let weaponAngle = 0; // 0=ตั้งขึ้น, 1=เงื้อหลัง, 2=ฟาดหน้า/ยิง, 3=ชูสูง
+    let attackSmear = 0; // 0=ไม่มี, 1=Hit1, 2=Hit2, 3=Finisher
+    let isSitting = false;
+    let isHurtFlash = false;
+    let dashTrail = false;
+    let victorySpark = false;
+    let dustStage = 0;
+
+    const rId = rowDef.id;
+    if (rId.startsWith('walk_')) {
+      dir = rId.replace('walk_', '');
+      // 8-frame pro walk cycle: Contact -> Down -> Passing -> Up (L & R)
+      const bounceTbl = [0, 1, 0, -1, 0, 1, 0, -1];
+      const delayTbl  = [-1, 0, 1, 0, -1, 0, 1, 0];
+      const legStride = [3, 2, 0, -2, -3, -2, 0, 2];
+      const legLiftL  = [0, 0, -2, -1, 0, 0, 0, 0];
+      const legLiftR  = [0, 0, 0, 0, 0, 0, -2, -1];
+      bodyY = bounceTbl[frameIdx];
+      headY = delayTbl[frameIdx];
+      capeSway = delayTbl[frameIdx] * 1.5;
+      if (dir === 'left' || dir === 'right') {
+        const s = dir === 'right' ? 1 : -1;
+        lLegX = legStride[frameIdx] * s;
+        rLegX = -legStride[frameIdx] * s;
+        lLegY = legLiftL[frameIdx];
+        rLegY = legLiftR[frameIdx];
+        lArmX = -Math.round(legStride[frameIdx] * 0.7) * s;
+        rArmX = Math.round(legStride[frameIdx] * 0.6) * s;
+      } else {
+        lLegY = [0, 0, -2, -1, 0, 0, 0, 0][frameIdx];
+        rLegY = [0, 0, 0, 0, 0, 0, -2, -1][frameIdx];
+        lArmY = [-1, 0, 1, 0, 1, 0, -1, 0][frameIdx];
+        rArmY = [1, 0, -1, 0, -1, 0, 1, 0][frameIdx];
+      }
+      if (frameIdx === 1 || frameIdx === 5) dustStage = 1;
+    } else if (rId === 'idle_blink') {
+      dir = 'down';
+      const br = [0, 0, 1, 1, 0, 0][frameIdx];
+      bodyY = br;
+      headY = [0, 0, 0, 1, 1, 0][frameIdx];
+      capeSway = [0, 1, 1, 0, -1, 0][frameIdx];
+      if (frameIdx === 4) expr = 'blink';
+    } else if (rId === 'attack') {
+      dir = 'right';
+      expr = 'focus';
+      // 8 เฟรม: [0:ง้าง1, 1:ฟาด1+Smear, 2:ค้าง1, 3:ง้าง2, 4:เสย2+Smear, 5:กระโดดง้าง3, 6:ทุบ3+Smearใหญ่, 7:ฟื้นท่า]
+      const by = [1, 0, 0, 1, -1, -4, 1, 0][frameIdx];
+      const bx = [-2, 3, 2, -1, 2, -1, 4, 1][frameIdx];
+      bodyY = by; headY = by; bodyX = bx;
+      lLegX = [-2, -3, -2, -1, -2, -1, -3, -1][frameIdx];
+      rLegX = [2, 4, 3, 2, 3, 2, 4, 2][frameIdx];
+      weaponAngle = [1, 2, 2, 1, 3, 1, 2, 0][frameIdx];
+      if (frameIdx === 1) attackSmear = 1;
+      if (frameIdx === 4) attackSmear = 2;
+      if (frameIdx === 6) { attackSmear = 3; dustStage = 2; }
+      capeSway = [1, -3, -2, 0, -2, -2, -4, -1][frameIdx];
+    } else if (rId === 'dash') {
+      dir = 'right';
+      expr = 'focus';
+      if (frameIdx === 0) { bodyY = 2; headY = 2; bodyX = -2; lLegX = -2; rLegX = 2; capeSway = 1; }
+      else if (frameIdx === 1) { bodyY = -1; headY = -1; bodyX = 3; lLegX = -4; rLegX = 4; capeSway = -5; dashTrail = true; dustStage = 2; }
+      else if (frameIdx === 2) { bodyY = -2; headY = -1; bodyX = 4; lLegX = -3; rLegX = 3; capeSway = -4; dashTrail = true; }
+      else { bodyY = 1; headY = 2; bodyX = 1; lLegX = -2; rLegX = 3; capeSway = -2; dustStage = 1; }
+    } else if (rId === 'special') {
+      dir = 'down';
+      if (frameIdx === 0 || frameIdx === 1) {
+        isSitting = true;
+        bodyY = 4 + (frameIdx === 1 ? 1 : 0);
+        headY = bodyY;
+        expr = frameIdx === 1 ? 'blink' : 'normal';
+      } else if (frameIdx === 2 || frameIdx === 3) {
+        expr = 'hurt';
+        bodyX = frameIdx === 2 ? -2 : -1;
+        bodyY = frameIdx === 2 ? -1 : 1;
+        headY = bodyY;
+        isHurtFlash = (frameIdx === 2);
+        capeSway = 2;
+      } else {
+        expr = 'happy';
+        bodyY = frameIdx === 4 ? -2 : 0;
+        headY = bodyY;
+        weaponAngle = 3;
+        victorySpark = true;
+      }
+    }
+
+    const cx = 32 + bodyX;
+    const footY = 58;
+    const isSide = (dir === 'left' || dir === 'right');
+    const flip = (dir === 'left') ? -1 : 1;
+    const lightX = (dir === 'left') ? 0.40 : -0.40; // คงทิศแสงเฉียง
+
+    // -----------------------------------------------------------------
+    // A. ปีกคลาส 2 (วาดหลังสุดถ้าหันหน้า/ข้าง)
+    // -----------------------------------------------------------------
+    const drawWings = () => {
+      if (!isT2) return;
+      const wy = 39 + bodyY;
+      const flap = (frameIdx % 2 === 0) ? -1 : 1;
+      if (isSide) {
+        const bx = cx - flip * 7;
+        for (let k = 0; k < 9; k++) {
+          const x = bx - flip * k;
+          const y = wy - 3 + Math.floor(k * 0.3) + flap;
+          p.put(x, y, k < 4 ? white : acc[4]);
+          p.put(x, y + 1, acc[3]);
+          if (k < 6) p.put(x, y + 2, acc[2]);
+        }
+      } else {
+        [-1, 1].forEach((s) => {
+          for (let k = 0; k < 8; k++) {
+            const x = cx + s * (7 + k);
+            const y = wy - 3 + Math.floor(k * 0.25) + flap;
+            p.put(x, y, k < 3 ? white : acc[4]);
+            p.put(x, y + 1, acc[3]);
+            if (k < 5) p.put(x, y + 2, acc[2]);
+          }
+        });
+      }
+    };
+
+    // -----------------------------------------------------------------
+    // B. ผ้าคลุมหลัง (3 ทรงเฉพาะอาชีพ + แรงเฉื่อย 1 เฟรม)
+    // -----------------------------------------------------------------
+    const isTattered = (id === 'necromancer' || id === 'plague' || id === 'ranger');
+    const isRegal = (id === 'knight' || id === 'templar' || id === 'priest');
+    const capeRamp = isRegal ? acc : cloak;
+    const drawCape = () => {
+      const topY = 39 + bodyY;
+      const botY = isSitting ? 55 : 53 + bodyY;
+      if (isSide) {
+        for (let y = topY; y <= botY; y++) {
+          const t = (y - topY) / Math.max(1, botY - topY);
+          const sway = Math.round(t * capeSway);
+          const xBack = cx - flip * Math.round(5 + t * 6) + sway;
+          const xNear = cx - flip * Math.round(1 + t * 2) + Math.round(sway * 0.3);
+          const x0 = Math.min(xBack, xNear), x1 = Math.max(xBack, xNear);
+          for (let x = x0; x <= x1; x++) {
+            if (isTattered && y >= botY - 1 && (x + y) % 3 === 0) continue;
+            let col = (x === x0 || x === x1) ? capeRamp[0] : (t > 0.82 && !isTattered ? gold[3] : capeRamp[1]);
+            if (y === botY && isTattered) col = acc[3];
+            p.put(x, y, col);
+          }
+        }
+      } else {
+        for (let y = topY; y <= botY; y++) {
+          const t = (y - topY) / Math.max(1, botY - topY);
+          const hw = Math.round(6 + t * 3.5);
+          const sx = Math.round(t * capeSway * 0.5);
+          for (let x = cx - hw + sx; x <= cx + hw + sx; x++) {
+            if (isTattered && y >= botY - 1 && (x + y) % 3 === 0) continue;
+            const fold = Math.abs(x - cx - sx) === 3 || Math.abs(x - cx - sx) === 6;
+            let col = fold ? capeRamp[0] : (x < cx ? capeRamp[2] : capeRamp[1]);
+            if (y >= botY - 1 && !isTattered) col = x < cx ? gold[4] : gold[2];
+            else if (y === botY - 1 && isTattered) col = acc[3];
+            p.put(x, y, col);
+          }
+        }
+      }
+    };
+
+    // -----------------------------------------------------------------
+    // C. ซองลูกธนูเรนเจอร์ด้านหลัง
+    // -----------------------------------------------------------------
+    const drawQuiver = () => {
+      if (pal.propType !== 'bow') return;
+      const qx = isSide ? cx - flip * 6 : cx - 6;
+      const qy = 37 + bodyY;
+      for (let k = 0; k < 8; k++) {
+        p.put(qx + (isSide ? -flip*Math.floor(k*0.3) : Math.floor(k*0.25)), qy + k, wood[2]);
+        p.put(qx + (isSide ? -flip*Math.floor(k*0.3) : Math.floor(k*0.25)) + 1, qy + k, wood[1]);
+      }
+      p.put(qx - 1, qy - 1, white); p.put(qx + 1, qy - 1, acc[4]);
+    };
+
+    // -----------------------------------------------------------------
+    // D. ขาและรองเท้าบู๊ต/เกราะแข้ง
+    // -----------------------------------------------------------------
+    const drawLegs = () => {
+      const ly = isSitting ? 54 : 50 + bodyY;
+      if (isSitting) {
+        // ท่านั่งพัก: กางขาน่ารักแนบพื้น
+        p.fillRect(cx - 6, ly, 4, 4, boots);
+        p.fillRect(cx + 2, ly, 4, 4, boots);
+        p.put(cx - 5, ly + 1, gold[3]); p.put(cx + 3, ly + 1, gold[3]);
+      } else if (isSide) {
+        // ขาหลัง (เงาเข้ม) & ขาหน้า
+        const bRamp = [boots[0], boots[0], boots[1], boots[2], boots[2]];
+        p.fillRect(cx + lLegX - 2, ly + lLegY, 4, 7, bRamp);
+        p.fillRect(cx + rLegX - 2, ly + rLegY, 4, 7, boots);
+        p.put(cx + rLegX + flip, ly + rLegY + 5, boots[3]);
+        if (id === 'knight' || id === 'templar') p.put(cx + rLegX, ly + rLegY + 1, gold[4]);
+      } else {
+        p.fillRect(cx - 5, ly + lLegY, 4, 7, boots);
+        p.fillRect(cx + 1, ly + rLegY, 4, 7, boots);
+        p.put(cx - 4, ly + lLegY + 1, gold[3]); p.put(cx + 2, ly + rLegY + 1, gold[3]);
+        p.put(cx - 3, ly + lLegY + 5, boots[3]); p.put(cx + 3, ly + rLegY + 5, boots[3]);
+      }
+    };
+
+    // -----------------------------------------------------------------
+    // E. ลำตัว & ชุดเกราะ/เสื้อผ้าเฉพาะ 9 อาชีพ
+    // -----------------------------------------------------------------
+    const drawTorso = () => {
+      const ty = 38 + bodyY;
+      const isArmored = (id === 'knight' || id === 'templar');
+      for (let y = ty; y <= ty + 13; y++) {
+        const t = (y - ty) / 13;
+        const hw = isSide ? Math.round(4.0 + t * 2.0) : Math.round(5.4 + t * 2.6);
+        for (let x = cx - hw; x <= cx + hw; x++) {
+          if (dir === 'down' && (id === 'time_traveler' || id === 'plague' || id === 'bard') && y >= ty + 10 && Math.abs(x - cx) <= 1) continue;
+          if (id === 'necromancer' && y >= ty + 12 && (x + y) % 3 === 0) continue;
+          const nx = (x - cx) / Math.max(1, hw);
+          const ramp = (isArmored && y <= ty + 8) ? steel : cloak;
+          let col = nx < -0.35 ? ramp[3] : nx < 0.35 ? ramp[2] : nx < 0.7 ? ramp[1] : ramp[0];
+          if (y >= ty + 12) col = nx < 0 ? acc[3] : acc[1];
+          p.put(x, y, col);
+        }
+      }
+
+      // เกราะไหล่และดีเทลเฉพาะแต่ละอาชีพ
+      if (id === 'knight') {
+        p.fillEllipse(cx - 5, ty + 2, 3.0, 2.2, steel, 0.16, lightX);
+        p.fillEllipse(cx + 5, ty + 2, 3.0, 2.2, steel, 0.08, lightX);
+        if (dir === 'down') {
+          p.fillRect(cx - 2, ty + 2, 4, 11, acc);
+          p.put(cx, ty + 4, white); p.put(cx, ty + 5, gold[4]); p.put(cx - 1, ty + 5, gold[3]); p.put(cx + 1, ty + 5, gold[3]);
+        }
+      } else if (id === 'templar') {
+        p.fillEllipse(cx - 6, ty + 2, 3.3, 2.3, steel, 0.15, lightX);
+        p.fillEllipse(cx + 6, ty + 2, 3.3, 2.3, steel, 0.08, lightX);
+        for (let dx = -7; dx <= -3; dx++) p.put(cx + dx, ty + 4, gold[4]);
+        for (let dx = 3; dx <= 7; dx++) p.put(cx + dx, ty + 4, gold[3]);
+        for (let dx = -4; dx <= 4; dx++) p.put(cx + dx, ty + 1, acc[3]);
+        if (dir === 'down') {
+          for (let dy = 3; dy <= 9; dy++) p.put(cx, ty + dy, gold[4]);
+          for (let dx = -2; dx <= 2; dx++) p.put(cx + dx, ty + 5, gold[4]);
+        }
+      } else if (id === 'time_traveler') {
+        if (dir === 'down') {
+          p.fillRect(cx - 1, ty + 1, 3, 4, makeRamp('#f5ecd8'));
+          [4, 7, 10].forEach((dy) => { p.put(cx - 3, ty + dy, gold[4]); p.put(cx + 3, ty + dy, gold[3]); });
+          p.put(cx + 1, ty + 10, gold[4]); p.put(cx + 2, ty + 11, gold[3]); p.put(cx + 4, ty + 10, gold[4]);
+        }
+      } else if (id === 'plague') {
+        if (dir === 'down') {
+          for (let k = 0; k < 7; k++) p.put(cx - 3 + k, ty + 2 + k, leather[3]);
+          [[-2,3],[0,5],[2,7]].forEach(([ox,oy]) => { p.put(cx+ox, ty+oy, acc[4]); p.put(cx+ox, ty+oy+1, white); });
+        }
+      } else if (id === 'priest') {
+        if (dir === 'down') {
+          for (let y = ty + 2; y <= ty + 12; y++) {
+            p.put(cx - 2, y, acc[3]); p.put(cx + 2, y, acc[3]);
+            p.put(cx - 1, y, gold[4]); p.put(cx + 1, y, gold[3]);
+          }
+          p.put(cx, ty + 4, gold[4]); p.put(cx, ty + 5, gold[4]);
+        }
+      } else if (id === 'bard') {
+        if (dir === 'down') {
+          p.fillRect(cx - 2, ty + 1, 4, 6, makeRamp('#fdf4ff'));
+          p.put(cx, ty + 3, acc[4]); p.put(cx - 3, ty + 4, gold[4]); p.put(cx + 3, ty + 4, gold[3]);
+        }
+      } else if (id === 'wizard') {
+        for (let dx = -5; dx <= 5; dx++) p.put(cx + dx, ty + 2, dx < 0 ? acc[4] : acc[2]);
+        if (dir === 'down') {
+          p.put(cx, ty + 4, white); p.put(cx - 1, ty + 5, acc[4]); p.put(cx + 1, ty + 5, acc[4]); p.put(cx, ty + 6, acc[3]);
+          p.fillRect(cx - 5, ty + 9, 3, 4, leather); p.put(cx - 4, ty + 10, gold[4]);
+        }
+      } else if (id === 'ranger') {
+        p.fillEllipse(cx - 5, ty + 2, 2.8, 2.1, leather, 0.14, lightX);
+        if (dir === 'down') {
+          p.fillRect(cx - 3, ty + 2, 7, 7, leather);
+          for (let k = 0; k < 6; k++) p.put(cx - 3 + k, ty + 2 + k, gold[3]);
+        }
+      } else if (id === 'necromancer') {
+        const bone = makeRamp('#d6d3d1');
+        if (dir === 'down') {
+          for (let dy = 3; dy <= 7; dy += 2) {
+            p.put(cx - 2, ty + dy, bone[3]); p.put(cx, ty + dy, bone[4]); p.put(cx + 2, ty + dy, bone[2]);
+          }
+          p.put(cx, ty + 9, acc[4]); p.put(cx, ty + 10, white);
+        }
+      }
+
+      // เข็มขัด
+      const bw = isSide ? 4 : 5;
+      for (let dx = -bw; dx <= bw; dx++) { p.put(cx + dx, ty + 8, dark[0]); p.put(cx + dx, ty + 9, dark[1]); }
+      if (dir === 'down') { p.put(cx - 1, ty + 8, gold[3]); p.put(cx, ty + 8, gold[4]); p.put(cx + 1, ty + 8, gold[2]); }
+      else if (isSide) { p.put(cx + flip * 3, ty + 8, gold[4]); }
+    };
+
+    // -----------------------------------------------------------------
+    // F. หัว ทรงผม สีหน้า และหมวกเฉพาะ 9 อาชีพ
+    // -----------------------------------------------------------------
+    const drawHead = () => {
+      const hy = 29 + headY;
+      const isPlague = pal.hatType === 'plague_mask';
+      p.fillEllipse(cx, hy, 7.6, 7.2, isPlague ? dark : skin, isPlague ? 0 : 0.22, lightX);
+
+      if (dir === 'down') {
+        if (isPlague) {
+          [cx - 3, cx + 3].forEach((ex) => {
+            p.fillEllipse(ex, hy + 1, 2.3, 2.3, gold, 0.15, lightX);
+            p.fillEllipse(ex, hy + 1, 1.4, 1.4, acc, expr==='focus' ? 0.35 : 0.15, lightX);
+            p.put(ex - 1, hy, white);
+          });
+          for (let dy = 0; dy < 6; dy++) {
+            const bw = Math.max(1, 2 - Math.floor(dy / 2));
+            for (let dx = -bw; dx <= bw; dx++) p.put(cx + dx, hy + 3 + dy, dx < 0 ? dark[3] : dark[0]);
+            if (dy % 2 === 1) p.put(cx, hy + 3 + dy, gold[3]);
+          }
+        } else {
+          // แก้มแดงเล็กน้อย + ตาแยก 5 สีหน้า
+          p.put(cx - 5, hy + 3, [242, 148, 140, 170]);
+          p.put(cx + 5, hy + 3, [242, 148, 140, 170]);
+          [[-1, cx - 3], [1, cx + 3]].forEach(([s, ex]) => {
+            if (expr === 'blink' || expr === 'happy') {
+              for (let dx = -1; dx <= 1; dx++) p.put(ex + dx, hy + 2, [34, 18, 14, 255]);
+              if (expr === 'happy') { p.put(ex - 2, hy + 2, [34,18,14,255]); p.put(ex + 2, hy + 2, [34,18,14,255]); p.put(ex, hy + 1, [34,18,14,255]); }
+            } else if (expr === 'hurt') {
+              p.put(ex - 1, hy, [34,18,14,255]); p.put(ex, hy + 1, [34,18,14,255]); p.put(ex - 1, hy + 2, [34,18,14,255]);
+              p.put(ex + 1, hy, [34,18,14,255]); p.put(ex + 1, hy + 2, [34,18,14,255]);
+            } else {
+              for (let dx = -1; dx <= 1; dx++) p.put(ex + dx, hy - 1, [30, 16, 12, 255]);
+              for (let dy = 0; dy < 3; dy++) {
+                p.put(ex, hy + dy, dy === 0 ? eyeDark : dy === 1 ? eyeMid : eyeHi);
+                p.put(ex + s, hy + dy, dy === 0 ? eyeDark : eyeMid);
+                p.put(ex - s, hy + dy, dy === 0 ? [250,246,242,255] : [235,228,220,255]);
+              }
+              p.put(ex, hy, white);
+            }
+          });
+          p.put(cx - 1, hy + 5, [155, 80, 68, 255]); p.put(cx, hy + 5, [175, 94, 78, 255]); p.put(cx + 1, hy + 5, [155, 80, 68, 255]);
+          if (id === 'time_traveler') {
+            for (let dx = -2; dx <= 1; dx++) { p.put(cx - 3 + dx, hy - 2, gold[4]); p.put(cx - 3 + dx, hy + 3, gold[2]); }
+            p.put(cx - 6, hy + 1, gold[3]); p.put(cx - 6, hy + 3, gold[2]);
+          }
+          // ทรงผมด้านหน้า
+          p.fillEllipse(cx, hy - 4, 8.4, 3.8, hair, 0.12, lightX);
+          const bangs = id === 'priest' ? [[-7,11],[-5,5],[-3,4],[3,4],[5,5],[7,11]]
+            : id === 'templar' ? [[-7,8],[-4,5],[0,5],[4,5],[7,8]]
+            : [[-7,7],[-5,5],[-2,4],[0,3],[2,4],[5,5],[7,7]];
+          bangs.forEach(([bx, bh]) => {
+            for (let dy = 0; dy < bh; dy++) {
+              p.put(cx + bx, hy - 4 + dy, dy === 1 ? hair[4] : dy < bh - 1 ? hair[2] : hair[1]);
+              p.put(cx + bx + (bx < 0 ? 1 : -1), hy - 4 + dy, hair[2]);
+            }
+          });
+          for (let dx = -4; dx <= 4; dx++) if (Math.abs(dx) >= 2) p.put(cx + dx, hy - 5, hair[4]);
+        }
+      } else if (dir === 'up') {
+        p.fillEllipse(cx, hy - 1, 8.4, 7.8, isPlague ? dark : hair, 0.1, lightX);
+        for (let dx = -5; dx <= 5; dx++) p.put(cx + dx, hy - 4, isPlague ? dark[3] : hair[3]);
+        if (!isPlague) {
+          const bl = (id === 'priest' || id === 'wizard') ? 10 : 7;
+          [-5, -2, 0, 2, 5].forEach((sx) => { for (let dy = 3; dy < bl; dy++) p.put(cx + sx, hy + dy, dy > bl - 3 ? hair[0] : hair[1]); });
+        }
+      } else {
+        // ด้านข้างซ้าย-ขวา (flip = -1 ซ้าย, +1 ขวา)
+        if (isPlague) {
+          for (let k = 0; k < 8; k++) {
+            const bh = Math.max(1, 2 - Math.floor(k / 3));
+            for (let dy = -bh; dy <= bh; dy++) p.put(cx + flip*(7+k), hy + 2 + dy + Math.floor(k/4), dy < 0 ? dark[3] : dark[0]);
+          }
+          p.fillEllipse(cx + flip*4, hy, 2.1, 2.1, gold, 0.15, lightX);
+          p.put(cx + flip*4, hy, acc[4]); p.put(cx + flip*4, hy - 1, white);
+        } else {
+          p.fillEllipse(cx - flip*1.5, hy - 1.5, 7.8, 7.2, hair, 0.08, lightX);
+          p.fillEllipse(cx + flip*3.5, hy + 1.5, 4.2, 5.2, skin, 0.22, lightX);
+          const ex = cx + flip * 4;
+          if (expr === 'blink') {
+            p.put(ex, hy + 2, [34,18,14,255]); p.put(ex + flip, hy + 2, [34,18,14,255]);
+          } else {
+            const topY = expr === 'focus' ? 0 : -1;
+            for (let dy = topY; dy < 3; dy++) {
+              p.put(ex, hy + dy, dy === topY ? [30,16,12,255] : eyeMid);
+              p.put(ex + flip, hy + dy, dy === topY ? [30,16,12,255] : [250,246,240,255]);
+            }
+            p.put(ex, hy + (expr === 'focus' ? 1 : 0), white);
+          }
+          p.put(cx + flip*8, hy + 2, skin[3]); // ปลายจมูก
+          p.fillEllipse(cx, hy - 5, 8.0, 3.2, hair, 0.12, lightX);
+          const tailL = (id === 'priest' || id === 'wizard' || id === 'bard') ? 11 : 8;
+          for (let dy = 2; dy < tailL; dy++) {
+            p.put(cx - flip*(7 + Math.floor(dy/4)), hy + dy, hair[1]);
+            p.put(cx - flip*(8 + Math.floor(dy/4)), hy + dy, hair[0]);
+          }
+        }
+      }
+
+      // หมวก/เกราะหัว/มงกุฎ 9 แบบ
+      const topY = hy - 7;
+      const hat = pal.hatType;
+      if (hat === 'tophat') {
+        p.fillEllipse(cx, topY + 1, 11.2, 2.1, dark, 0.08, lightX);
+        for (let y = topY - 8; y <= topY; y++) {
+          const wt = 6 + Math.floor((topY - y) * 0.15);
+          for (let x = cx - wt; x <= cx + wt; x++) p.put(x, y, y >= topY - 2 ? (x < cx ? gold[4] : gold[2]) : (x < cx - 2 ? dark[3] : x < cx + 2 ? dark[2] : dark[1]));
+        }
+        if (dir !== 'up') {
+          const gx = isSide ? cx + flip*3 : cx;
+          [gx - 2, gx + 2].forEach((x) => { p.fillEllipse(x, topY - 2.5, 1.8, 1.6, gold, 0.15, lightX); p.put(x, topY - 2.5, [125,211,252,255]); });
+        }
+      } else if (hat === 'plague_mask') {
+        p.fillEllipse(cx, topY + 1, 11.8, 2.2, dark, 0.08, lightX);
+        p.fillEllipse(cx, topY - 2, 7.0, 4.2, dark, 0.08, lightX);
+        for (let x = cx - 7; x <= cx + 7; x++) p.put(x, topY, x < cx ? acc[4] : acc[2]);
+        p.fillRect(cx + flip*5, topY - 4, 2, 3, acc);
+      } else if (hat === 'wizard_hat') {
+        p.fillEllipse(cx, topY + 1, 12.2, 2.4, cloak, 0.1, lightX);
+        for (let dy = 0; dy < 12; dy++) {
+          const rad = Math.max(1, 7.0 * (1 - dy / 12.5));
+          const sx = Math.floor(Math.pow(dy / 12, 2) * (isSide ? -flip * 5 : 5));
+          for (let dx = -Math.floor(rad); dx <= Math.floor(rad); dx++) {
+            p.put(cx + sx + dx, topY - dy, (dy === 1 || dy === 2) ? (dx < 0 ? acc[4] : acc[2]) : (dx < -1 ? cloak[3] : dx < 2 ? cloak[2] : cloak[1]));
+          }
+        }
+        p.put(cx + (isSide ? -flip * 5 : 5), topY - 11, [255, 250, 180, 255]);
+      } else if (hat === 'knight_helm') {
+        p.fillEllipse(cx, hy - 4, 8.8, 5.2, steel, 0.16, lightX);
+        for (let x = cx - 8; x <= cx + 8; x++) { p.put(x, hy - 2, steel[0]); p.put(x, hy - 3, x < cx ? steel[4] : steel[2]); }
+        for (let k = 0; k < 9; k++) {
+          const px = cx + (isSide ? -flip * Math.floor(k * 0.5) : 0);
+          p.fillEllipse(px, topY - 4 + Math.floor(k * 0.4), 1.9, 1.7, acc, 0.15, lightX);
+        }
+      } else if (hat === 'bard_hat') {
+        p.fillEllipse(cx - flip, topY, 9.2, 3.4, cloak, 0.12, lightX);
+        for (let x = cx - 7; x <= cx + 6; x++) p.put(x, topY + 1, gold[3]);
+        const fd = isSide ? -flip : 1;
+        for (let k = 0; k < 9; k++) {
+          p.put(cx + fd*(4 + Math.floor(k/2)), topY - k, k > 5 ? acc[4] : acc[3]);
+          p.put(cx + fd*(5 + Math.floor(k/2)), topY - k, acc[2]);
+        }
+      } else if (hat === 'hood') {
+        p.fillEllipse(cx, hy - 6, 9.2, 4.4, cloak, 0.12, lightX);
+        p.fillEllipse(cx + (isSide ? -flip*3 : 0), topY - 3, 5.0, 2.6, cloak, 0.1, lightX);
+        for (let x = cx - 7; x <= cx + 7; x++) p.put(x, hy - 3, x < cx ? acc[4] : acc[2]);
+      } else if (hat === 'necro_hood') {
+        p.fillEllipse(cx, hy - 3, 9.4, 6.2, cloak, 0.05, lightX);
+        if (dir === 'down') {
+          for (let x = cx - 7; x <= cx + 7; x++) p.put(x, hy - 7, x % 2 === 0 ? acc[4] : acc[2]);
+          p.fillEllipse(cx, hy + 1, 6.2, 5.0, makeRamp('#0f0c18'));
+          [cx - 3, cx + 3].forEach((ex) => { p.put(ex, hy + 1, white); p.put(ex + 1, hy + 1, acc[4]); });
+        }
+      } else if (id === 'templar') {
+        for (let x = cx - 7; x <= cx + 7; x++) { p.put(x, hy - 5, x < cx ? gold[4] : gold[2]); p.put(x, hy - 4, gold[1]); }
+        [-5, -2, 0, 2, 5].forEach((ox) => { for (let dy = 1; dy <= (ox===0?4:2); dy++) p.put(cx + ox, hy - 5 - dy, gold[4]); });
+        if (dir !== 'up') p.put(isSide ? cx + flip*5 : cx, hy - 6, acc[4]);
+      } else {
+        for (let x = cx - 7; x <= cx + 7; x++) { p.put(x, hy - 5, x < cx ? gold[4] : gold[2]); p.put(x, hy - 4, gold[1]); }
+        if (dir !== 'up') p.put(isSide ? cx + flip*5 : cx, hy - 5, acc[4]);
+        if (dir === 'down') { [-1, 1].forEach((s) => { p.put(cx + s*8, hy - 5, white); p.put(cx + s*9, hy - 6, gold[4]); }); }
+      }
+    };
+
+    // -----------------------------------------------------------------
+    // G. แขน + อาวุธ + อุปกรณ์มือซ้าย + Smear Frame โจมตี
+    // -----------------------------------------------------------------
+    const drawOffhand = (hx, hy) => {
+      if (pal.propType === 'shield') {
+        p.fillRect(hx - 4, hy - 6, 9, 10, steel);
+        for (let dx = -3; dx <= 3; dx++) p.put(hx + dx, hy + 4, steel[1]);
+        for (let dx = -1; dx <= 1; dx++) p.put(hx + dx, hy + 5, steel[0]);
+        for (let dx = -4; dx <= 4; dx++) p.put(hx + dx, hy - 6, gold[4]);
+        for (let dy = -4; dy <= 3; dy++) p.put(hx, hy + dy, isT2 ? white : acc[4]);
+        for (let dx = -2; dx <= 2; dx++) p.put(hx + dx, hy - 1, acc[4]);
+      } else if (pal.propType === 'bow') {
+        const drawn = (rId === 'attack' && (frameIdx === 0 || frameIdx === 3 || frameIdx === 5));
+        const bend = drawn ? 6 : 5;
+        for (let dy = -9; dy <= 9; dy++) {
+          const curve = Math.round((1 - Math.pow(dy / 9.5, 2)) * bend) * flip;
+          p.put(hx + curve, hy + dy, Math.abs(dy) > 6 ? gold[3] : wood[3]);
+          p.put(hx + curve + flip, hy + dy, wood[1]);
+        }
+        for (let dy = -8; dy <= 8; dy++) {
+          const pull = drawn ? Math.round((1 - Math.abs(dy) / 8.5) * 4) * flip : 0;
+          p.put(hx - pull, hy + dy, [245, 235, 200, 230]);
+        }
+        if (drawn) {
+          p.drawLine(hx - flip*4, hy, hx + flip*8, hy, wood[3], 1);
+          p.put(hx + flip*8, hy, white); p.put(hx + flip*7, hy - 1, acc[4]); p.put(hx + flip*7, hy + 1, acc[4]);
+        }
+      } else if (pal.propType === 'lute') {
+        p.fillEllipse(hx - flip, hy + 2, 4.2, 4.6, wood, 0.14, lightX);
+        p.put(hx - flip, hy + 2, dark[0]);
+        p.drawLine(hx + flip*2, hy - 1, hx + flip*9, hy - 8, wood[3], 1);
+        p.put(hx + flip*9, hy - 8, acc[4]);
+      }
+    };
+
+    const drawWeapon = (hx, hy) => {
+      const prop = pal.propType;
+      if (prop === 'lute') return;
+      if (prop === 'bow' && rId === 'attack' && frameIdx !== 7) return;
+
+      // ทิศทางอาวุธตาม weaponAngle (0=ตั้งขึ้น, 1=เงื้อหลัง, 2=ฟาดยื่นไปข้างหน้า, 3=ชูสูง)
+      let dx = 0, dy = -1;
+      if (weaponAngle === 1) { dx = -flip * 0.85; dy = -0.7; }
+      else if (weaponAngle === 2) { dx = flip * 1.15; dy = 0.12; }
+      else if (weaponAngle === 3) { dx = flip * 0.25; dy = -1.1; }
+      else if (isSitting) { dx = flip * 0.45; dy = -0.85; }
+
+      const len = prop === 'greatsword' ? 21 : prop === 'shield' ? 16 : prop === 'bow' ? 12 : 20;
+      const tx = hx + Math.round(dx * len);
+      const ty = hy + Math.round(dy * len);
+
+      if (prop === 'greatsword' || prop === 'shield') {
+        const th = prop === 'greatsword' ? 3 : 2;
+        p.drawLine(hx, hy, tx, ty, steel[3], th);
+        p.drawLine(hx, hy, tx, ty, isT2 ? acc[4] : white, 1);
+        // โกร่งดาบทอง
+        p.drawLine(hx - Math.round(dy*4), hy + Math.round(dx*4), hx + Math.round(dy*4), hy - Math.round(dx*4), gold[4], 2);
+        p.put(hx - Math.round(dx*3), hy - Math.round(dy*3), gold[3]);
+      } else if (prop === 'clock') {
+        p.drawLine(hx, hy + 4, tx, ty, gold[3], 2);
+        p.fillEllipse(tx, ty, 4.4, 4.4, gold, 0.18, lightX);
+        p.fillEllipse(tx, ty, 2.8, 2.8, acc, 0.24, lightX);
+        p.put(tx, ty - 2, white); p.put(tx + 1, ty, dark[0]);
+      } else if (prop === 'lantern_poison') {
+        p.drawLine(hx, hy + 4, tx, ty, wood[2], 2);
+        p.drawLine(tx, ty, tx + flip*5, ty, gold[3], 1);
+        p.fillRect(tx + flip*5 - 2, ty + 2, 5, 6, acc);
+        p.put(tx + flip*5, ty + 4, white);
+      } else if (prop === 'cross') {
+        p.drawLine(hx, hy + 4, tx, ty, gold[4], 2);
+        p.drawLine(tx - 5, ty + 4, tx + 5, ty + 4, gold[4], 2);
+        p.put(tx, ty + 4, isT2 ? white : acc[4]);
+      } else if (prop === 'staff_ice') {
+        p.drawLine(hx, hy + 4, tx, ty, wood[3], 2);
+        p.fillEllipse(tx, ty - 1, 3.0, 4.2, acc, 0.25, lightX);
+        p.put(tx - 1, ty - 2, white);
+      } else if (prop === 'soul_orb') {
+        p.drawLine(hx, hy + 4, tx, ty, dark[2], 2);
+        // ใบเคียวโค้ง
+        p.drawLine(tx, ty, tx + flip*9, ty + 2, acc[4], 2);
+        p.drawLine(tx + flip*9, ty + 2, tx + flip*11, ty + 6, white, 1);
+        p.fillEllipse(tx + flip*5, ty + 6, 2.2, 2.2, acc, 0.25, lightX);
+        p.put(tx + flip*5, ty + 5, white);
+      } else if (prop === 'bow') {
+        p.drawLine(hx, hy, hx, hy - 10, wood[3], 1);
+        p.put(hx, hy - 11, acc[4]); p.put(hx, hy - 12, white);
+      }
+    };
+
+    const drawArms = () => {
+      const ay = 40 + bodyY;
+      const armCol = (id === 'knight' || id === 'templar') ? steel : cloak;
+      const backArmCol = [armCol[0], armCol[0], armCol[1], armCol[2], armCol[2]];
+      if (isSide) {
+        // แขนหลัง + Offhand
+        const bx = cx + flip * 3 + lArmX;
+        const by = ay + lArmY;
+        p.fillRect(bx - 1, by, 3, 7, backArmCol);
+        p.put(bx, by + 7, skin[2]);
+        drawOffhand(bx + flip * 3, by + 5);
+        // แขนหน้า + อาวุธหลัก
+        const fx = cx - flip * 1 + rArmX + (weaponAngle === 2 ? flip * 4 : 0);
+        const fy = ay + rArmY + (weaponAngle === 3 ? -4 : weaponAngle === 1 ? -3 : 0);
+        p.fillRect(fx - 1, fy, 4, 7, armCol);
+        p.put(fx, fy + 6, acc[3]); p.put(fx + 1, fy + 7, skin[3]);
+        drawWeapon(fx + flip * 2, fy + 6);
+      } else {
+        // แขนซ้าย + ขวา
+        const lx = cx - 8, rx = cx + 5;
+        const ly = ay + lArmY, ry = ay + rArmY + (weaponAngle === 3 ? -5 : 0);
+        p.fillRect(lx, ly, 4, 8, armCol); p.put(lx + 1, ly + 8, skin[3]);
+        p.fillRect(rx, ry, 4, 8, armCol); p.put(rx + 1, ry + 8, skin[3]);
+        if (dir === 'down') {
+          drawOffhand(lx + 1, ly + 6);
+          drawWeapon(rx + 2, ry + 6);
+        } else {
+          drawOffhand(lx + 1, ly + 5);
+          drawWeapon(rx + 2, ry + 5);
+        }
+      }
+    };
+
+    // -----------------------------------------------------------------
+    // ลำดับการวาดตามทิศทาง (Painter's Algorithm)
+    // -----------------------------------------------------------------
+    if (dir === 'up') {
+      drawLegs();
+      drawArms();
+      drawTorso();
+      drawQuiver();
+      drawCape();
+      drawWings();
+      drawHead();
+    } else {
+      drawWings();
+      drawCape();
+      drawQuiver();
+      drawLegs();
+      drawTorso();
+      drawHead();
+      drawArms();
+    }
+
+    // ลงเส้นขอบ Sel-Out ให้ตัวละครคมชัดก่อนเติม VFX เรืองแสง
+    p.addSelOutline();
+
+    // Hurt White Flash เฟรมแรกตอนโดนโจมตี
+    if (isHurtFlash) {
+      for (let i = 0; i < p.buf.length; i += 4) {
+        if (p.buf[i+3] > 200) {
+          p.buf[i]   = c255(p.buf[i]*0.4 + 255*0.6);
+          p.buf[i+1] = c255(p.buf[i+1]*0.4 + 235*0.6);
+          p.buf[i+2] = c255(p.buf[i+2]*0.4 + 235*0.6);
+        }
+      }
+    }
+
+    // -----------------------------------------------------------------
+    // H. เอฟเฟกต์ VFX ระดับโปร (Smear Arc / Projectile / Dash Trail / Dust / Victory Sparkle)
+    // -----------------------------------------------------------------
+    if (opts.showVfx) {
+      if (attackSmear > 0) {
+        const smCx = cx + 10;
+        const smCy = 41 + bodyY;
+        if (pal.propType === 'bow') {
+          // ลูกธนูพุ่งพร้อมหางแสง
+          const shots = attackSmear === 3 ? [-5, 0, 5] : [0];
+          shots.forEach((oy) => {
+            p.drawLine(smCx - 2, smCy + oy, smCx + 15, smCy + oy, acc[4], 2);
+            p.drawLine(smCx + 4, smCy + oy, smCx + 17, smCy + oy, white, 1);
+          });
+        } else if (pal.propType === 'lute') {
+          // คลื่นโน้ตดนตรี
+          const offs = attackSmear === 3 ? [[8,-6],[14,0],[10,6]] : [[10,-2],[15,2]];
+          offs.forEach(([ox, oy]) => {
+            p.fillRect(cx + ox, smCy + oy, 3, 3, acc);
+            p.put(cx + ox + 2, smCy + oy - 3, acc[4]);
+            p.put(cx + ox + 3, smCy + oy - 3, white);
+          });
+        } else if (pal.propType === 'clock' || pal.propType === 'cross' || pal.propType === 'staff_ice') {
+          // ลูกบอลเวทและประกายดาว
+          const r = attackSmear === 3 ? 6 : 4;
+          p.fillEllipse(smCx + 6, smCy - 2, r, r, acc, 0.25);
+          p.fillEllipse(smCx + 6, smCy - 2, r * 0.45, r * 0.45, [white,white,white,white,white]);
+          p.put(smCx + 14, smCy - 7, white); p.put(smCx + 12, smCy + 6, acc[4]);
+        } else {
+          // โค้งปาด Smear Frame สำหรับดาบใหญ่ / ดาบ / เคียว / โคม
+          const rMax = attackSmear === 3 ? 17 : 13;
+          const rMin = attackSmear === 3 ? 9 : 7;
+          for (let y = smCy - rMax; y <= smCy + rMax; y++) {
+            for (let x = smCx - 4; x <= smCx + rMax; x++) {
+              const d = Math.hypot(x - smCx, y - smCy);
+              const ang = Math.atan2(y - smCy, x - smCx);
+              if (d >= rMin && d <= rMax && ang > -1.45 && ang < 1.35) {
+                const isCore = d > rMax - 3 && Math.abs(ang) < 0.85;
+                p.put(x, y, isCore ? white : [acc[4][0], acc[4][1], acc[4][2], 215]);
+              }
+            }
+          }
+        }
+      }
+
+      if (dashTrail) {
+        // เส้นลมพุ่งด้านหลังตอนแดช
+        [30, 38, 46, 52].forEach((ly, i) => {
+          p.drawLine(cx - 18 - (i%2)*4, ly, cx - 8, ly, [acc[4][0], acc[4][1], acc[4][2], 190], 1);
+          p.drawLine(cx - 12, ly, cx - 7, ly, [255,255,255,210], 1);
+        });
+      }
+
+      if (dustStage > 0) {
+        const dc = [235, 220, 185, 195];
+        p.fillRect(cx - 8, footY - 3, 3, 2, [dc,dc,dc,dc,dc]);
+        if (dustStage >= 2) p.fillRect(cx - 13, footY - 5, 4, 3, [dc,dc,dc,dc,dc]);
+      }
+
+      if (victorySpark) {
+        [[cx - 11, 20], [cx + 12, 16], [cx + 15, 28]].forEach(([sx, sy]) => {
+          p.put(sx, sy, white); p.put(sx-1, sy, acc[4]); p.put(sx+1, sy, acc[4]);
+          p.put(sx, sy-1, acc[4]); p.put(sx, sy+1, acc[4]);
+        });
+      }
+
+      if (isSitting && frameIdx === 0) {
+        // โน้ตเล็กๆ ลอยเหนือหัวตอนนั่ง
+        p.put(cx + 9, 19, gold[4]); p.put(cx + 10, 18, gold[4]); p.put(cx + 10, 17, gold[4]); p.put(cx + 11, 17, white);
+      }
+    }
+
+    // -----------------------------------------------------------------
+    // I. เงาไข่ปลาติดพื้น (Contact Shadow — เปิด/ปิดได้ตามต้องการ)
+    // -----------------------------------------------------------------
+    if (opts.showShadow) {
+      const shRx = isSitting ? 10 : 8.5;
+      const shRy = 2.6;
+      const shCy = footY + 0.5;
+      for (let y = Math.floor(shCy - shRy - 1); y <= Math.ceil(shCy + shRy + 1); y++) {
+        for (let x = Math.floor(cx - shRx - 1); x <= Math.ceil(cx + shRx + 1); x++) {
+          const d = Math.hypot((x - cx) / shRx, (y - shCy) / shRy);
+          if (d <= 1.0) {
+            const idx = (y * CELL + x) * 4;
+            if (p.buf[idx + 3] < 40) {
+              const alpha = d < 0.65 ? 125 : 70;
+              p.buf[idx] = 12; p.buf[idx+1] = 8; p.buf[idx+2] = 14; p.buf[idx+3] = alpha;
+            }
+          }
+        }
+      }
+    }
+
+    return p.buf;
+  }
+
+  /** เรนเดอร์ Sprite Sheet 512×512 ทั้งแผ่นลง Canvas */
+  function renderSpriteSheetCanvas(cls, t2, opts) {
+    const canvas = document.createElement('canvas');
+    canvas.width = CELL * COLS;
+    canvas.height = CELL * ROWS;
+    const ctx = canvas.getContext('2d');
+    ctx.imageSmoothingEnabled = false;
+
+    for (let r = 0; r < ANIM_ROWS.length; r++) {
+      const rowDef = ANIM_ROWS[r];
+      for (let f = 0; f < rowDef.frames; f++) {
+        const buf = renderFrameToBuffer(cls, t2, rowDef, f, opts);
+        const img = ctx.createImageData(CELL, CELL);
+        img.data.set(buf);
+        ctx.putImageData(img, f * CELL, r * CELL);
+      }
+    }
+    return canvas;
+  }
+
+  /** สร้าง JSON Metadata สำหรับ Three.js และ Godot (AnimatedSprite2D / Sprite2D) */
+  function buildMetadataJson(cls, t2, scale = 1) {
+    const cellPx = CELL * scale;
+    const animations = {};
+    ANIM_ROWS.forEach((r) => {
+      animations[r.id] = {
+        row: r.row,
+        frames: r.frames,
+        fps: r.fps,
+        rects: Array.from({ length: r.frames }, (_, f) => ({
+          x: f * cellPx, y: r.row * cellPx, w: cellPx, h: cellPx
+        }))
+      };
+    });
+    return {
+      generator: 'Chibi Chronicle Pro Sprite Sheet Studio',
+      classId: cls.id,
+      classNameTh: cls.nameTh,
+      classNameEn: cls.nameEn,
+      tier2Id: t2 ? t2.id : null,
+      tier2NameEn: t2 ? t2.nameEn : 'BASE',
+      sheetSize: { width: cellPx * COLS, height: cellPx * ROWS },
+      frameSize: { width: cellPx, height: cellPx },
+      pivot: { x: Math.round(32 * scale), y: Math.round(58 * scale) },
+      grid: { cols: COLS, rows: ROWS },
+      animations
+    };
+  }
+
+  // =========================================================================
+  // 4. ตัวสร้างไฟล์ .ZIP แบบ Pure JS (ไม่ต้องพึ่งอินเทอร์เน็ต/ไลบรารีภายนอก)
+  // =========================================================================
+  const crcTable = (() => {
+    const t = new Uint32Array(256);
+    for (let n = 0; n < 256; n++) {
+      let c = n;
+      for (let k = 0; k < 8; k++) c = (c & 1) ? (0xedb88320 ^ (c >>> 1)) : (c >>> 1);
+      t[n] = c >>> 0;
+    }
+    return t;
+  })();
+
+  function crc32(bytes) {
+    let c = 0xffffffff;
+    for (let i = 0; i < bytes.length; i++) c = crcTable[(c ^ bytes[i]) & 0xff] ^ (c >>> 8);
+    return (c ^ 0xffffffff) >>> 0;
+  }
+
+  function buildZipBlob(files) {
+    const enc = new TextEncoder();
+    const localParts = [];
+    const centralParts = [];
+    let offset = 0;
+
+    files.forEach(({ name, data }) => {
+      const nameBytes = enc.encode(name);
+      const crc = crc32(data);
+      const size = data.length;
+
+      const lh = new ArrayBuffer(30 + nameBytes.length);
+      const lv = new DataView(lh);
+      lv.setUint32(0, 0x04034b50, true);
+      lv.setUint16(4, 20, true);
+      lv.setUint16(8, 0, true); // STORE
+      lv.setUint32(14, crc, true);
+      lv.setUint32(18, size, true);
+      lv.setUint32(22, size, true);
+      lv.setUint16(26, nameBytes.length, true);
+      new Uint8Array(lh, 30).set(nameBytes);
+      localParts.push(new Uint8Array(lh), data);
+
+      const ch = new ArrayBuffer(46 + nameBytes.length);
+      const cv = new DataView(ch);
+      cv.setUint32(0, 0x02014b50, true);
+      cv.setUint16(4, 20, true);
+      cv.setUint16(6, 20, true);
+      cv.setUint16(10, 0, true);
+      cv.setUint32(16, crc, true);
+      cv.setUint32(20, size, true);
+      cv.setUint32(24, size, true);
+      cv.setUint16(28, nameBytes.length, true);
+      cv.setUint32(42, offset, true);
+      new Uint8Array(ch, 46).set(nameBytes);
+      centralParts.push(new Uint8Array(ch));
+
+      offset += 30 + nameBytes.length + size;
+    });
+
+    const centralSize = centralParts.reduce((s, a) => s + a.length, 0);
+    const eocd = new ArrayBuffer(22);
+    const ev = new DataView(eocd);
+    ev.setUint32(0, 0x06054b50, true);
+    ev.setUint16(8, files.length, true);
+    ev.setUint16(10, files.length, true);
+    ev.setUint32(12, centralSize, true);
+    ev.setUint32(16, offset, true);
+
+    return new Blob([...localParts, ...centralParts, new Uint8Array(eocd)], { type: 'application/zip' });
+  }
+
+  function canvasToScaledBytes(srcCanvas, scale) {
+    return new Promise((resolve) => {
+      let out = srcCanvas;
+      if (scale > 1) {
+        out = document.createElement('canvas');
+        out.width = srcCanvas.width * scale;
+        out.height = srcCanvas.height * scale;
+        const g = out.getContext('2d');
+        g.imageSmoothingEnabled = false;
+        g.drawImage(srcCanvas, 0, 0, out.width, out.height);
+      }
+      out.toBlob((blob) => {
+        blob.arrayBuffer().then((ab) => resolve(new Uint8Array(ab)));
+      }, 'image/png');
+    });
+  }
+
+  function triggerDownload(blob, filename) {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
+  }
+
+  // =========================================================================
+  // 5. State & UI Wiring
+  // =========================================================================
+  let selectedClassIdx = 0;
+  let selectedT2Idx = -1; // -1 = Base class
+  let activeRowIdx = 0;
+  let playAnim = true;
+  let animFps = 10;
+  let curFrame = 0;
+  let sheetZoom = 1.25;
+  let rawSheetCanvas = null;
+
+  const sheetCanvas = document.getElementById('sheet-canvas');
+  const sheetCtx = sheetCanvas.getContext('2d');
+  const prevCanvas = document.getElementById('preview-canvas');
+  const prevCtx = prevCanvas.getContext('2d');
+  const toastEl = document.getElementById('toast');
+  let toastTimer = null;
+
+  function showToast(msg) {
+    toastEl.textContent = msg;
+    toastEl.style.display = 'block';
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { toastEl.style.display = 'none'; }, 3000);
+  }
+
+  function getOpts() {
+    return {
+      showShadow: document.getElementById('opt-shadow').checked,
+      showGrid:   document.getElementById('opt-grid').checked,
+      showVfx:    document.getElementById('opt-vfx').checked,
+      onion:      document.getElementById('opt-onion').checked,
+      scale:      parseInt(document.getElementById('opt-scale').value, 10) || 1,
+    };
+  }
+
+  function getCurrentSelection() {
+    const cls = CLASSES[selectedClassIdx];
+    const t2 = selectedT2Idx >= 0 ? cls.tier2[selectedT2Idx] : null;
+    return { cls, t2 };
+  }
+
+  function renderClassButtons() {
+    const el = document.getElementById('class-list');
+    el.innerHTML = '';
+    CLASSES.forEach((cls, idx) => {
+      const btn = document.createElement('button');
+      btn.className = 'cls-btn' + (idx === selectedClassIdx ? ' active' : '');
+      btn.innerHTML = `<div>${idx+1}. ${cls.nameTh}<span class="cls-sub">${cls.nameEn} • ${cls.roleTh}</span></div><span class="cls-dot" style="background:${cls.color}"></span>`;
+      btn.onclick = () => { selectedClassIdx = idx; selectedT2Idx = -1; renderClassButtons(); renderTier2Buttons(); rebuildSheet(); };
+      el.appendChild(btn);
+    });
+  }
+
+  function renderTier2Buttons() {
+    const el = document.getElementById('tier2-list');
+    const cls = CLASSES[selectedClassIdx];
+    el.innerHTML = '';
+    const baseBtn = document.createElement('button');
+    baseBtn.className = 'btn' + (selectedT2Idx === -1 ? ' active' : '');
+    baseBtn.textContent = 'คลาส 1 (พื้นฐาน)';
+    baseBtn.onclick = () => { selectedT2Idx = -1; renderTier2Buttons(); rebuildSheet(); };
+    el.appendChild(baseBtn);
+
+    cls.tier2.forEach((t2, idx) => {
+      const btn = document.createElement('button');
+      btn.className = 'btn' + (selectedT2Idx === idx ? ' active' : '');
+      btn.textContent = t2.nameTh;
+      btn.onclick = () => { selectedT2Idx = idx; renderTier2Buttons(); rebuildSheet(); };
+      el.appendChild(btn);
+    });
+  }
+
+  function renderRowButtons() {
+    const el = document.getElementById('row-buttons');
+    el.innerHTML = '';
+    ANIM_ROWS.forEach((r, idx) => {
+      const btn = document.createElement('button');
+      btn.className = 'btn' + (idx === activeRowIdx ? ' active' : '');
+      btn.textContent = `R${r.row}: ${r.label}`;
+      btn.onclick = () => {
+        activeRowIdx = idx;
+        curFrame = 0;
+        animFps = r.fps;
+        document.getElementById('fps-slider').value = animFps;
+        document.getElementById('fps-val').textContent = animFps;
+        renderRowButtons();
+        drawDisplaySheet();
+      };
+      el.appendChild(btn);
+    });
+  }
+
+  function drawDisplaySheet() {
+    if (!rawSheetCanvas) return;
+    const opts = getOpts();
+    sheetCanvas.width = CELL * COLS;
+    sheetCanvas.height = CELL * ROWS;
+    sheetCanvas.style.width = `${512 * sheetZoom}px`;
+    sheetCanvas.style.height = `${512 * sheetZoom}px`;
+    sheetCtx.imageSmoothingEnabled = false;
+    sheetCtx.clearRect(0, 0, sheetCanvas.width, sheetCanvas.height);
+    sheetCtx.drawImage(rawSheetCanvas, 0, 0);
+
+    if (opts.showGrid) {
+      sheetCtx.strokeStyle = 'rgba(251, 191, 36, 0.22)';
+      sheetCtx.lineWidth = 1;
+      for (let c = 1; c < COLS; c++) {
+        sheetCtx.beginPath(); sheetCtx.moveTo(c*CELL+0.5, 0); sheetCtx.lineTo(c*CELL+0.5, sheetCanvas.height); sheetCtx.stroke();
+      }
+      for (let r = 1; r < ROWS; r++) {
+        sheetCtx.beginPath(); sheetCtx.moveTo(0, r*CELL+0.5); sheetCtx.lineTo(sheetCanvas.width, r*CELL+0.5); sheetCtx.stroke();
+      }
+      // ไฮไลต์แถวที่กำลังพรีวิว
+      const rowDef = ANIM_ROWS[activeRowIdx];
+      sheetCtx.strokeStyle = 'rgba(56, 189, 248, 0.85)';
+      sheetCtx.lineWidth = 2;
+      sheetCtx.strokeRect(1, activeRowIdx * CELL + 1, rowDef.frames * CELL - 2, CELL - 2);
+    }
+  }
+
+  function rebuildSheet() {
+    const { cls, t2 } = getCurrentSelection();
+    const opts = getOpts();
+    rawSheetCanvas = renderSpriteSheetCanvas(cls, t2, opts);
+    document.getElementById('stage-title').textContent = t2
+      ? `${cls.nameTh} → ${t2.nameTh} (${t2.nameEn})`
+      : `${cls.nameTh} (${cls.nameEn}) — คลาส 1`;
+
+    const sc = opts.scale;
+    const fileSlug = t2 ? `${cls.id}_${t2.id}` : `${cls.id}_base`;
+    document.getElementById('meta-info').innerHTML =
+      `ไฟล์: <b>${fileSlug}_sheet.png</b><br>` +
+      `ขนาดส่งออก: <b>${512*sc} × ${512*sc} px</b> (${64*sc}px/ช่อง)<br>` +
+      `Pivot ปลายเท้า: <b>(${32*sc}, ${58*sc})</b><br>` +
+      `จำนวนเฟรมรวม: <b>56 เฟรม (8 แถว)</b><br>` +
+      `Godot: Hframes=8, Vframes=8`;
+    drawDisplaySheet();
+  }
+
+  // โฮเวอร์ดูพิกัดช่องบนชีต
+  sheetCanvas.addEventListener('mousemove', (e) => {
+    const rect = sheetCanvas.getBoundingClientRect();
+    const col = Math.floor(((e.clientX - rect.left) / rect.width) * COLS);
+    const row = Math.floor(((e.clientY - rect.top) / rect.height) * ROWS);
+    if (row >= 0 && row < ROWS && col >= 0 && col < COLS) {
+      const rDef = ANIM_ROWS[row];
+      const valid = col < rDef.frames;
+      document.getElementById('hover-info').textContent = valid
+        ? `Row ${row} (${rDef.id}) • Frame ${col+1}/${rDef.frames} • Rect(${col*64}, ${row*64}, 64, 64)`
+        : `Row ${row} • ช่องว่าง (ใช้ ${rDef.frames} เฟรม)`;
+    }
+  });
+  sheetCanvas.addEventListener('click', (e) => {
+    const rect = sheetCanvas.getBoundingClientRect();
+    const row = Math.floor(((e.clientY - rect.top) / rect.height) * ROWS);
+    if (row >= 0 && row < ROWS) { activeRowIdx = row; curFrame = 0; renderRowButtons(); drawDisplaySheet(); }
+  });
+
+  // ปุ่มเปลี่ยนพื้นหลัง & ซูม
+  document.querySelectorAll('[data-bg]').forEach((btn) => {
+    btn.onclick = () => {
+      document.querySelectorAll('[data-bg]').forEach((b) => b.classList.remove('active'));
+      btn.classList.add('active');
+      const bg = btn.getAttribute('data-bg');
+      document.getElementById('sheet-wrap').className = 'sheet-wrap ' + bg;
+      document.getElementById('preview-wrap').className = 'preview-box ' + bg;
+    };
+  });
+  document.getElementById('btn-zoom-1').onclick = (e) => {
+    sheetZoom = 1.0; e.target.classList.add('active'); document.getElementById('btn-zoom-15').classList.remove('active'); drawDisplaySheet();
+  };
+  document.getElementById('btn-zoom-15').onclick = (e) => {
+    sheetZoom = 1.25; e.target.classList.add('active'); document.getElementById('btn-zoom-1').classList.remove('active'); drawDisplaySheet();
+  };
+
+  ['opt-shadow','opt-grid','opt-vfx','opt-scale'].forEach((id) => {
+    document.getElementById(id).addEventListener('change', rebuildSheet);
+  });
+
+  // ควบคุมพรีวิว
+  document.getElementById('btn-play').onclick = (e) => {
+    playAnim = !playAnim;
+    e.target.classList.toggle('active', playAnim);
+    e.target.textContent = playAnim ? '⏸ เล่น/หยุด' : '▶ เล่นต่อ';
+  };
+  document.getElementById('btn-prev').onclick = () => {
+    const maxF = ANIM_ROWS[activeRowIdx].frames;
+    curFrame = (curFrame - 1 + maxF) % maxF;
+  };
+  document.getElementById('btn-next').onclick = () => {
+    const maxF = ANIM_ROWS[activeRowIdx].frames;
+    curFrame = (curFrame + 1) % maxF;
+  };
+  document.getElementById('fps-slider').oninput = (e) => {
+    animFps = parseInt(e.target.value, 10);
+    document.getElementById('fps-val').textContent = animFps;
+  };
+
+  // ปุ่มดาวน์โหลด PNG / JSON / ZIP 9 อาชีพ / ZIP ครบ 36 ชีต
+  document.getElementById('btn-dl-png').onclick = async () => {
+    const { cls, t2 } = getCurrentSelection();
+    const opts = getOpts();
+    const bytes = await canvasToScaledBytes(rawSheetCanvas, opts.scale);
+    const slug = t2 ? `${cls.id}_${t2.id}` : `${cls.id}_base`;
+    triggerDownload(new Blob([bytes], { type: 'image/png' }), `${slug}_sheet.png`);
+    showToast(`ดาวน์โหลด ${slug}_sheet.png เรียบร้อย!`);
+  };
+
+  document.getElementById('btn-dl-json').onclick = () => {
+    const { cls, t2 } = getCurrentSelection();
+    const opts = getOpts();
+    const meta = buildMetadataJson(cls, t2, opts.scale);
+    const slug = t2 ? `${cls.id}_${t2.id}` : `${cls.id}_base`;
+    triggerDownload(new Blob([JSON.stringify(meta, null, 2)], { type: 'application/json' }), `${slug}_sheet.json`);
+    showToast(`ดาวน์โหลด ${slug}_sheet.json เรียบร้อย!`);
+  };
+
+  async function batchExportZip(includeTier2) {
+    const opts = getOpts();
+    const files = [];
+    const enc = new TextEncoder();
+    const total = includeTier2 ? CLASSES.length * 4 : CLASSES.length;
+    showToast(`กำลังเรนเดอร์และแพ็กไฟล์ ${total} Sprite Sheets...`);
+
+    for (const cls of CLASSES) {
+      const variants = [null, ...(includeTier2 ? cls.tier2 : [])];
+      for (const t2 of variants) {
+        const slug = t2 ? `${cls.id}_${t2.id}` : `${cls.id}_base`;
+        const cv = renderSpriteSheetCanvas(cls, t2, opts);
+        const pngBytes = await canvasToScaledBytes(cv, opts.scale);
+        const jsonStr = JSON.stringify(buildMetadataJson(cls, t2, opts.scale), null, 2);
+        files.push({ name: `sprites/${slug}_sheet.png`, data: pngBytes });
+        files.push({ name: `sprites/${slug}_sheet.json`, data: enc.encode(jsonStr) });
+      }
+    }
+    const zipBlob = buildZipBlob(files);
+    const zipName = includeTier2 ? 'chibi_chronicle_all_36_sheets.zip' : 'chibi_chronicle_9_classes_sheets.zip';
+    triggerDownload(zipBlob, zipName);
+    showToast(`ส่งออก ${zipName} (${total} ชีต + JSON) สำเร็จ!`);
+  }
+
+  document.getElementById('btn-dl-zip-base').onclick = () => batchExportZip(false);
+  document.getElementById('btn-dl-zip-all').onclick = () => batchExportZip(true);
+
+  // ลูปพรีวิวแอนิเมชัน 60 FPS
+  let lastT = performance.now();
+  let accum = 0;
+  function tick(now) {
+    const dt = Math.min(0.1, (now - lastT) / 1000);
+    lastT = now;
+    const rowDef = ANIM_ROWS[activeRowIdx];
+    if (playAnim) {
+      accum += dt;
+      const step = 1 / Math.max(1, animFps);
+      if (accum >= step) {
+        accum %= step;
+        curFrame = (curFrame + 1) % rowDef.frames;
+      }
+    }
+    if (rawSheetCanvas) {
+      prevCtx.imageSmoothingEnabled = false;
+      prevCtx.clearRect(0, 0, CELL, CELL);
+      if (document.getElementById('opt-onion').checked) {
+        const pf = (curFrame - 1 + rowDef.frames) % rowDef.frames;
+        prevCtx.save();
+        prevCtx.globalAlpha = 0.28;
+        prevCtx.drawImage(rawSheetCanvas, pf * CELL, activeRowIdx * CELL, CELL, CELL, 0, 0, CELL, CELL);
+        prevCtx.restore();
+      }
+      prevCtx.drawImage(rawSheetCanvas, curFrame * CELL, activeRowIdx * CELL, CELL, CELL, 0, 0, CELL, CELL);
+    }
+    requestAnimationFrame(tick);
+  }
+
+  renderClassButtons();
+  renderTier2Buttons();
+  renderRowButtons();
+  rebuildSheet();
+  requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>

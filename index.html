@@ -1,0 +1,2316 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>CHIBI CHRONICLE // Living HD-2D Action RPG</title>
+  <link rel="icon" href="data:," />
+  <style>
+    :root {
+      --gold: #fde68a;
+      --gold-dim: #c8a66a;
+      --bronze: #8c5d27;
+      --bronze-hi: #eab308;
+      --bg-dark: rgba(13, 9, 6, 0.94);
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #080402;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      color: var(--gold);
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: none;
+    }
+
+    #game-canvas {
+      display: block;
+      width: 100vw;
+      height: 100vh;
+      cursor: crosshair;
+      touch-action: none;
+    }
+
+    /* ฟิลเตอร์ Tilt-Shift เบลอระยะใกล้-ไกลสไตล์ HD-2D */
+    .dof-top, .dof-bottom {
+      position: fixed;
+      left: 0;
+      right: 0;
+      pointer-events: none;
+      z-index: 10;
+    }
+    .dof-top {
+      top: 0;
+      height: 18vh;
+      backdrop-filter: blur(3px);
+      -webkit-backdrop-filter: blur(3px);
+      mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.88) 12%, transparent 100%);
+      -webkit-mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.88) 12%, transparent 100%);
+    }
+    .dof-bottom {
+      bottom: 0;
+      height: 15vh;
+      backdrop-filter: blur(2.5px);
+      -webkit-backdrop-filter: blur(2.5px);
+      mask-image: linear-gradient(to top, rgba(0, 0, 0, 0.88) 12%, transparent 100%);
+      -webkit-mask-image: linear-gradient(to top, rgba(0, 0, 0, 0.88) 12%, transparent 100%);
+    }
+    .vignette-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 11;
+      background: radial-gradient(
+        ellipse at 50% 52%,
+        rgba(0, 0, 0, 0) 46%,
+        rgba(12, 6, 2, 0.28) 76%,
+        rgba(4, 2, 1, 0.82) 100%
+      );
+    }
+
+    /* กรอบ UI สไตล์ Dark Fantasy Bronze */
+    .panel-bronze {
+      background: linear-gradient(180deg, rgba(26, 18, 12, 0.94), rgba(10, 7, 4, 0.97));
+      border: 2px solid var(--bronze);
+      outline: 1px solid rgba(252, 211, 77, 0.22);
+      outline-offset: -4px;
+      border-radius: 5px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.85);
+    }
+
+    /* =======================================================
+       1. มุมซ้ายบน: RPG UNIT FRAME (Portrait + HP / MP / Dash)
+       ======================================================= */
+    .unit-frame {
+      position: fixed;
+      top: 16px;
+      left: 16px;
+      z-index: 22;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 14px 10px 10px;
+      min-width: 315px;
+    }
+    .portrait-wrap {
+      position: relative;
+      width: 66px;
+      height: 66px;
+      border-radius: 6px;
+      border: 2px solid #d4a353;
+      background: radial-gradient(circle at 50% 35%, #302216, #110b07);
+      box-shadow: inset 0 0 12px rgba(0, 0, 0, 0.85), 0 0 10px rgba(251, 191, 36, 0.22);
+      flex-shrink: 0;
+      overflow: hidden;
+      cursor: pointer;
+    }
+    .portrait-wrap:hover {
+      border-color: #fde047;
+    }
+    #portrait-canvas {
+      width: 100%;
+      height: 100%;
+      image-rendering: pixelated;
+      display: block;
+    }
+    .lv-badge {
+      position: absolute;
+      bottom: -1px;
+      right: -1px;
+      background: linear-gradient(180deg, #b45309, #6b3107);
+      border-top: 1px solid #fde047;
+      border-left: 1px solid #fde047;
+      color: #fffbeb;
+      font-size: 10px;
+      font-weight: 900;
+      padding: 1px 5px;
+      border-top-left-radius: 4px;
+      letter-spacing: 0.04em;
+    }
+    .vitals-col {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      min-width: 210px;
+    }
+    .hero-name-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    #hud-class-title {
+      font-size: 13px;
+      font-weight: 800;
+      color: #fde68a;
+      text-shadow: 0 2px 4px rgba(0, 0, 0, 0.9);
+      white-space: nowrap;
+    }
+    #hud-tier-tag {
+      font-size: 9px;
+      font-weight: 800;
+      padding: 1px 6px;
+      border-radius: 3px;
+      background: rgba(251, 191, 36, 0.16);
+      border: 1px solid rgba(251, 191, 36, 0.45);
+      color: #fbbf24;
+      letter-spacing: 0.06em;
+    }
+
+    .bar-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .bar-lbl {
+      width: 22px;
+      font-size: 9px;
+      font-weight: 900;
+      letter-spacing: 0.06em;
+      color: var(--gold-dim);
+    }
+    .bar-track {
+      position: relative;
+      flex: 1;
+      height: 12px;
+      background: #140d08;
+      border: 1px solid #6b461e;
+      border-radius: 2px;
+      overflow: hidden;
+      box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.85);
+    }
+    .bar-track.thin {
+      height: 6px;
+    }
+    .bar-fill {
+      height: 100%;
+      width: 100%;
+      transition: width 0.1s linear;
+    }
+    .bar-fill.hp {
+      background: linear-gradient(90deg, #991b1b, #dc2626, #f87171);
+    }
+    .bar-fill.mp {
+      background: linear-gradient(90deg, #1d4ed8, #2563eb, #60a5fa);
+    }
+    .bar-fill.dash {
+      background: linear-gradient(90deg, #0284c7, #38bdf8, #bae6fd);
+    }
+    .bar-val {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 9px;
+      font-weight: 800;
+      color: #fff;
+      text-shadow: 0 1px 2px #000;
+      font-family: monospace;
+    }
+
+    .util-strip {
+      position: fixed;
+      top: 108px;
+      left: 16px;
+      z-index: 22;
+      display: flex;
+      gap: 5px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .u-btn {
+      padding: 4px 8px;
+      font-size: 11px;
+      font-weight: 700;
+      color: #e7d8be;
+      background: rgba(18, 13, 9, 0.9);
+      border: 1px solid #754e21;
+      border-radius: 4px;
+      cursor: pointer;
+      transition: 0.12s;
+    }
+    .u-btn:hover {
+      border-color: #fde047;
+      color: #fffbeb;
+      transform: translateY(-1px);
+    }
+    .u-btn.muted {
+      color: #fca5a5;
+      border-color: rgba(248, 113, 113, 0.5);
+    }
+    .coord-pill {
+      font-family: monospace;
+      font-size: 10px;
+      color: #94a3b8;
+      background: rgba(12, 9, 6, 0.72);
+      padding: 4px 7px;
+      border-radius: 4px;
+      border: 1px solid rgba(140, 93, 39, 0.35);
+    }
+
+    /* =======================================================
+       2. มุมขวาบน: ZONE & TIME BADGE + CINEMATIC BANNER
+       ======================================================= */
+    .zone-badge {
+      position: fixed;
+      top: 16px;
+      right: 16px;
+      z-index: 22;
+      padding: 8px 14px;
+      text-align: right;
+    }
+    .zone-label {
+      font-size: 9px;
+      letter-spacing: 0.16em;
+      color: var(--gold-dim);
+      font-weight: 800;
+    }
+    .zone-name {
+      font-size: 13px;
+      font-weight: 800;
+      color: #fde68a;
+      letter-spacing: 0.06em;
+    }
+    .time-pill {
+      margin-top: 3px;
+      font-size: 11px;
+      font-weight: 700;
+      color: #7dd3fc;
+      cursor: pointer;
+    }
+    .time-pill:hover { color: #fde047; }
+
+    /* ป้ายชื่อโซน Cinematic กลางจอ */
+    #zone-banner {
+      position: fixed;
+      top: 15%;
+      left: 50%;
+      transform: translateX(-50%) translateY(-8px);
+      z-index: 28;
+      pointer-events: none;
+      text-align: center;
+      opacity: 0;
+      transition: opacity 0.55s ease, transform 0.55s ease;
+    }
+    #zone-banner.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+    .banner-line {
+      width: 320px;
+      height: 1px;
+      margin: 6px auto;
+      background: linear-gradient(90deg, transparent, #f5c25b, transparent);
+    }
+    .banner-sub {
+      font-size: 10px;
+      letter-spacing: 0.28em;
+      color: #d6b882;
+      font-weight: 700;
+      text-transform: uppercase;
+      text-shadow: 0 2px 6px #000;
+    }
+    .banner-title {
+      font-size: 24px;
+      font-weight: 800;
+      letter-spacing: 0.14em;
+      color: #fffbeb;
+      text-shadow: 0 3px 14px rgba(0, 0, 0, 0.95), 0 0 18px rgba(251, 191, 36, 0.38);
+    }
+
+    /* ป้ายแจ้งเตือนโต้ตอบ [F] / นั่งพัก */
+    #interact-prompt {
+      display: none;
+      position: fixed;
+      bottom: 126px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 30;
+      padding: 8px 18px;
+      text-align: center;
+      pointer-events: none;
+      animation: promptBob 1.5s ease-in-out infinite;
+    }
+    @keyframes promptBob {
+      0%, 100% { transform: translateX(-50%) translateY(0); }
+      50% { transform: translateX(-50%) translateY(-4px); }
+    }
+
+    /* กล่องข้อความสนทนา / แจ้งเตือน */
+    #toast-box {
+      display: none;
+      position: fixed;
+      top: 10%;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 35;
+      padding: 9px 20px;
+      max-width: 560px;
+      text-align: center;
+      font-size: 13px;
+      font-weight: 700;
+      color: #fffbeb;
+      border-color: #eab308;
+    }
+
+    /* =======================================================
+       3. ด้านล่างกลาง: RPG SKILL & ACTION HOTBAR
+       ======================================================= */
+    .action-dock {
+      position: fixed;
+      bottom: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 25;
+      padding: 8px 12px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      align-items: center;
+    }
+    .hotbar-row {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+    .hotbar-sep {
+      width: 2px;
+      height: 44px;
+      background: linear-gradient(180deg, transparent, #8c5d27, transparent);
+      margin: 0 3px;
+    }
+    .skill-slot {
+      position: relative;
+      width: 56px;
+      height: 56px;
+      border-radius: 5px;
+      background: linear-gradient(180deg, #271c13, #110c08);
+      border: 2px solid #8c5d27;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.1s, border-color 0.15s, box-shadow 0.15s;
+      overflow: hidden;
+    }
+    .skill-slot:hover {
+      border-color: #fde047;
+      transform: translateY(-2px);
+      box-shadow: 0 4px 14px rgba(251, 191, 36, 0.25);
+    }
+    .skill-slot.active-glow {
+      border-color: #34d399;
+      box-shadow: 0 0 12px rgba(52, 211, 153, 0.45);
+    }
+    .skill-slot.on-cd {
+      border-color: #4b3826;
+      filter: grayscale(0.45);
+    }
+    .slot-key {
+      position: absolute;
+      top: 2px;
+      left: 4px;
+      font-size: 9px;
+      font-weight: 900;
+      color: #fde68a;
+      text-shadow: 0 1px 2px #000;
+      z-index: 3;
+    }
+    .slot-mp {
+      position: absolute;
+      top: 2px;
+      right: 4px;
+      font-size: 9px;
+      font-weight: 800;
+      color: #60a5fa;
+      text-shadow: 0 1px 2px #000;
+      z-index: 3;
+    }
+    .slot-icon {
+      font-size: 21px;
+      line-height: 1;
+      margin-top: 2px;
+      z-index: 2;
+    }
+    .slot-name {
+      font-size: 9px;
+      font-weight: 700;
+      color: #d6c5a3;
+      margin-top: 3px;
+      max-width: 50px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      z-index: 2;
+    }
+    .slot-cd-mask {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 0%;
+      background: rgba(5, 3, 2, 0.78);
+      z-index: 4;
+      pointer-events: none;
+    }
+    .slot-cd-text {
+      position: absolute;
+      inset: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      font-weight: 900;
+      color: #fff;
+      text-shadow: 0 2px 4px #000;
+      z-index: 5;
+      pointer-events: none;
+    }
+
+    .exp-wrap {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 9px;
+      font-family: monospace;
+      color: #c8a66a;
+    }
+    .exp-track {
+      flex: 1;
+      height: 5px;
+      background: #140e09;
+      border: 1px solid #6b461e;
+      border-radius: 2px;
+      overflow: hidden;
+    }
+    .exp-fill {
+      height: 100%;
+      width: 34%;
+      background: linear-gradient(90deg, #b45309, #f59e0b, #fef08a);
+      transition: width 0.25s ease;
+    }
+
+    /* =======================================================
+       4. มุมขวาล่าง: เรดาร์มินิแมพวงกลมสไตล์ Octopath
+       ======================================================= */
+    .minimap-wrap {
+      position: fixed;
+      right: 18px;
+      bottom: 18px;
+      z-index: 26;
+      width: 130px;
+      height: 130px;
+      border-radius: 50%;
+      border: 2px solid var(--bronze);
+      background: radial-gradient(circle, rgba(28, 20, 14, 0.88), rgba(8, 6, 4, 0.96));
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.85), inset 0 0 12px rgba(251, 191, 36, 0.16);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #minimap-canvas {
+      width: 118px;
+      height: 118px;
+      border-radius: 50%;
+      display: block;
+    }
+    .minimap-time-icon {
+      position: absolute;
+      top: -6px;
+      right: -4px;
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background: #1a120b;
+      border: 2px solid #c89b4f;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      cursor: pointer;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.7);
+    }
+
+    /* =======================================================
+       4B. ปุ่มควบคุมบนมือถือ (ซ่อนบน PC เป็นค่าเริ่มต้น)
+       ======================================================= */
+    #touch-joystick-zone {
+      display: none;
+      position: fixed;
+      left: 20px;
+      bottom: 22px;
+      z-index: 29;
+      width: 124px;
+      height: 124px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(28, 19, 12, 0.52), rgba(10, 7, 4, 0.78));
+      border: 2px solid rgba(253, 230, 138, 0.35);
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.65);
+      touch-action: none;
+    }
+    #touch-joystick-knob {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 48px;
+      height: 48px;
+      margin-left: -24px;
+      margin-top: -24px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #fde68a, #b45309 75%, #5c2d0c);
+      border: 2px solid #fffbeb;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.75);
+      pointer-events: none;
+    }
+    #touch-action-pad {
+      display: none;
+      position: fixed;
+      right: 16px;
+      bottom: 158px;
+      z-index: 29;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 8px;
+      touch-action: none;
+    }
+    body.touch-mode #touch-joystick-zone {
+      display: block;
+    }
+    body.touch-mode #touch-action-pad {
+      display: flex;
+    }
+
+    .touch-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .t-pad-btn {
+      min-width: 48px;
+      height: 48px;
+      padding: 0 10px;
+      border-radius: 12px;
+      background: linear-gradient(180deg, rgba(38, 26, 17, 0.92), rgba(14, 10, 6, 0.95));
+      border: 2px solid #9a6728;
+      color: #fde68a;
+      font-size: 12px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 6px 14px rgba(0, 0, 0, 0.7);
+      cursor: pointer;
+      touch-action: none;
+    }
+    .t-pad-btn:active {
+      transform: scale(0.94);
+      border-color: #fde047;
+    }
+    .t-pad-btn.atk-main {
+      width: 64px;
+      height: 64px;
+      border-radius: 50%;
+      background: linear-gradient(180deg, #b45309, #6b2908);
+      border-color: #fde047;
+      color: #fffbeb;
+      font-size: 13px;
+    }
+    .t-pad-btn.act-f {
+      background: linear-gradient(180deg, #1d4ed8, #1e3a8a);
+      border-color: #93c5fd;
+      color: #eff6ff;
+    }
+
+    @media (max-width: 768px) {
+      .dof-top, .dof-bottom { display: none; }
+      .unit-frame {
+        top: 10px;
+        left: 10px;
+        min-width: 0;
+        padding: 7px 10px 7px 7px;
+        gap: 8px;
+      }
+      .portrait-wrap {
+        width: 48px;
+        height: 48px;
+      }
+      .vitals-col {
+        min-width: 145px;
+        gap: 3px;
+      }
+      #hud-class-title { font-size: 11px; }
+      .bar-track { height: 9px; }
+      .util-strip {
+        top: 68px;
+        left: 10px;
+        gap: 4px;
+      }
+      .u-btn {
+        padding: 3px 6px;
+        font-size: 10px;
+      }
+      .coord-pill { display: none; }
+      .zone-badge {
+        top: 10px;
+        right: 10px;
+        padding: 6px 10px;
+      }
+      .zone-name { font-size: 11px; }
+      .time-pill { font-size: 10px; }
+      .banner-title { font-size: 18px; }
+      .banner-line { width: 220px; }
+      .minimap-wrap {
+        width: 84px;
+        height: 84px;
+        right: 12px;
+        bottom: 12px;
+      }
+      #minimap-canvas {
+        width: 76px;
+        height: 76px;
+      }
+      .minimap-time-icon {
+        width: 24px;
+        height: 24px;
+        font-size: 11px;
+      }
+      .action-dock {
+        bottom: 156px;
+        padding: 6px 8px;
+        max-width: calc(100vw - 24px);
+      }
+      .hotbar-row { gap: 4px; }
+      .hotbar-sep { height: 34px; margin: 0 1px; }
+      .skill-slot {
+        width: 42px;
+        height: 42px;
+      }
+      .slot-icon { font-size: 15px; }
+      .slot-name { font-size: 8px; max-width: 38px; }
+      #interact-prompt { bottom: 226px; }
+      .sheet-body { grid-template-columns: 1fr; }
+    }
+
+    /* =======================================================
+       5. MODALS: หน้าต่างเลือกอาชีพ [TAB], ดันเจี้ยน, ปุ่มควบคุม [H]
+       ======================================================= */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 45;
+      background: rgba(5, 3, 2, 0.76);
+      backdrop-filter: blur(5px);
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .class-sheet-card {
+      width: 100%;
+      max-width: 780px;
+      padding: 18px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid rgba(140, 93, 39, 0.5);
+      padding-bottom: 10px;
+    }
+    .sheet-body {
+      display: grid;
+      grid-template-columns: 270px 1fr;
+      gap: 16px;
+    }
+    .cls-grid-modal {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 5px;
+      max-height: 360px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+    .cls-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 7px 10px;
+      background: linear-gradient(180deg, #241b13, #140f0a);
+      border: 1px solid #6e481f;
+      border-radius: 4px;
+      color: #f3e8d2;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      text-align: left;
+      transition: 0.12s;
+    }
+    .cls-item:hover { border-color: #fbbf24; }
+    .cls-item.active {
+      background: linear-gradient(90deg, #7c4d19, #3c240c);
+      border-color: #fde047;
+      color: #fffbeb;
+    }
+    .cls-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.65);
+    }
+
+    .cls-detail-col {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .detail-top {
+      display: flex;
+      gap: 14px;
+      align-items: center;
+    }
+    #modal-portrait {
+      width: 82px;
+      height: 82px;
+      border-radius: 6px;
+      border: 2px solid #eab308;
+      background: radial-gradient(circle, #332418, #120c08);
+      image-rendering: pixelated;
+    }
+    .t2-row {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px;
+    }
+    .skill-preview-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .skill-preview-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 7px 10px;
+      background: rgba(12, 9, 6, 0.72);
+      border: 1px solid rgba(140, 93, 39, 0.45);
+      border-radius: 4px;
+      font-size: 11px;
+    }
+
+    .c-btn {
+      padding: 6px 12px;
+      font-size: 11px;
+      font-weight: 700;
+      color: #f3e8d2;
+      background: linear-gradient(180deg, #2a1e14, #140e09);
+      border: 1px solid #8c5d27;
+      border-radius: 4px;
+      cursor: pointer;
+      transition: 0.12s;
+    }
+    .c-btn:hover { border-color: #fbbf24; transform: translateY(-1px); }
+    .c-btn.active {
+      background: linear-gradient(180deg, #9a6728, #5c3b16);
+      border-color: #fde047;
+      color: #fffbeb;
+    }
+    .c-btn.portal-btn {
+      padding: 8px 18px;
+      font-size: 12px;
+      background: linear-gradient(180deg, #7e22ce, #4c1d95);
+      border-color: #e879f9;
+      color: #fdf4ff;
+    }
+
+    .dungeon-card, .help-card {
+      width: 100%;
+      max-width: 460px;
+      padding: 20px 22px;
+      text-align: center;
+    }
+    .help-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      text-align: left;
+      margin: 14px 0 18px;
+      font-size: 12px;
+      color: #e7d8be;
+    }
+    .help-grid div {
+      background: rgba(15, 11, 8, 0.8);
+      border: 1px solid rgba(140, 93, 39, 0.35);
+      padding: 6px 9px;
+      border-radius: 4px;
+    }
+    .help-grid b { color: #fde047; }
+  </style>
+</head>
+<body>
+  <canvas id="game-canvas"></canvas>
+  <div class="dof-top"></div>
+  <div class="dof-bottom"></div>
+  <div class="vignette-layer"></div>
+
+  <!-- 1. มุมซ้ายบน: RPG UNIT FRAME -->
+  <div class="panel-bronze unit-frame">
+    <div class="portrait-wrap" id="portrait-btn" title="คลิกหรือกด [TAB] เพื่อเปิดหน้าต่างเปลี่ยนอาชีพ">
+      <canvas id="portrait-canvas" width="32" height="32"></canvas>
+      <div class="lv-badge" id="hud-lv">LV.1</div>
+    </div>
+    <div class="vitals-col">
+      <div class="hero-name-row">
+        <span id="hud-class-title">ไทม์ทราเวลเลอร์</span>
+        <span id="hud-tier-tag">CLASS I</span>
+      </div>
+      <div class="bar-row">
+        <span class="bar-lbl" style="color:#fca5a5;">HP</span>
+        <div class="bar-track">
+          <div id="hp-fill" class="bar-fill hp"></div>
+          <div id="hp-val" class="bar-val">120 / 120</div>
+        </div>
+      </div>
+      <div class="bar-row">
+        <span class="bar-lbl" style="color:#93c5fd;">MP</span>
+        <div class="bar-track">
+          <div id="mp-fill" class="bar-fill mp"></div>
+          <div id="mp-val" class="bar-val">100 / 100</div>
+        </div>
+      </div>
+      <div class="bar-row">
+        <span class="bar-lbl" style="color:#7dd3fc;">ST</span>
+        <div class="bar-track thin">
+          <div id="dash-fill" class="bar-fill dash"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ปุ่มเครื่องมือย่อยใต้ Unit Frame -->
+  <div class="util-strip">
+    <button id="btn-open-class" class="u-btn" title="เปลี่ยนอาชีพ [TAB]">⚔ อาชีพ [TAB]</button>
+    <button id="hud-sound-btn" class="u-btn" title="เปิด/ปิดเสียง [M]">🔊 เสียง</button>
+    <button id="btn-cam" class="u-btn" title="เปลี่ยนมุมกล้อง [V]">🎥 กล้อง</button>
+    <button id="btn-help" class="u-btn" title="ดูปุ่มควบคุมทั้งหมด [H]">❓ [H]</button>
+    <span id="hud-coords" class="coord-pill">0.0, 2.2</span>
+  </div>
+
+  <!-- 2. มุมขวาบน: ป้ายชื่อโซน & เวลา -->
+  <div class="panel-bronze zone-badge">
+    <div class="zone-label">CURRENT ZONE</div>
+    <div id="hud-zone-name" class="zone-name">GOLDEN BAZAAR PLAZA</div>
+    <div id="hud-time-toggle" class="time-pill" title="คลิกหรือกด [T] เพื่อสลับช่วงเวลา">☀ กลางวัน [T]</div>
+  </div>
+
+  <!-- ป้ายชื่อโซน Cinematic กลางจอ -->
+  <div id="zone-banner">
+    <div class="banner-sub" id="banner-sub">ENTERING REGION</div>
+    <div class="banner-line"></div>
+    <div class="banner-title" id="banner-title">GOLDEN BAZAAR PLAZA</div>
+    <div class="banner-line"></div>
+  </div>
+
+  <!-- ป้ายแจ้งเตือนโต้ตอบ [F] / นั่งพัก -->
+  <div id="interact-prompt" class="panel-bronze">
+    <div id="interact-tag" style="font-size:10px;color:#e879f9;font-weight:800;letter-spacing:0.14em;">INTERACT</div>
+    <div id="interact-label" style="font-size:13px;color:#fef08a;font-weight:800;margin-top:2px;">กด [F]</div>
+  </div>
+
+  <!-- กล่องข้อความสนทนา / แจ้งเตือน -->
+  <div id="toast-box" class="panel-bronze"></div>
+
+  <!-- 3. ด้านล่างกลาง: RPG SKILL & ACTION HOTBAR -->
+  <div class="panel-bronze action-dock">
+    <div class="hotbar-row">
+      <div class="skill-slot" id="slot-lmb" title="คลิกซ้าย: คอมโบโจมตี 3 จังหวะ">
+        <span class="slot-key">LMB</span>
+        <span class="slot-icon" id="icon-lmb">⚔️</span>
+        <span class="slot-name">คอมโบ</span>
+        <div class="slot-cd-mask" id="cdmask-lmb"></div>
+        <div class="slot-cd-text" id="cdtxt-lmb"></div>
+      </div>
+      <div class="skill-slot" id="slot-q" title="กด [Q] ใช้สกิลที่ 1">
+        <span class="slot-key">Q</span>
+        <span class="slot-mp" id="mp-q">15</span>
+        <span class="slot-icon" id="icon-q">⏳</span>
+        <span class="slot-name" id="name-q">สกิล 1</span>
+        <div class="slot-cd-mask" id="cdmask-q"></div>
+        <div class="slot-cd-text" id="cdtxt-q"></div>
+      </div>
+      <div class="skill-slot" id="slot-e" title="กด [E] ใช้สกิลที่ 2">
+        <span class="slot-key">E</span>
+        <span class="slot-mp" id="mp-e">25</span>
+        <span class="slot-icon" id="icon-e">🌀</span>
+        <span class="slot-name" id="name-e">สกิล 2</span>
+        <div class="slot-cd-mask" id="cdmask-e"></div>
+        <div class="slot-cd-text" id="cdtxt-e"></div>
+      </div>
+      <div class="skill-slot" id="slot-r" title="กด [R] ใช้ท่าไม้ตาย">
+        <span class="slot-key">R</span>
+        <span class="slot-mp" id="mp-r">45</span>
+        <span class="slot-icon" id="icon-r">✨</span>
+        <span class="slot-name" id="name-r">อัลติ</span>
+        <div class="slot-cd-mask" id="cdmask-r"></div>
+        <div class="slot-cd-text" id="cdtxt-r"></div>
+      </div>
+
+      <div class="hotbar-sep"></div>
+
+      <div class="skill-slot" id="slot-dash" title="กด [SPACE] พุ่งแดชหลบหลีก">
+        <span class="slot-key">SPC</span>
+        <span class="slot-icon">💨</span>
+        <span class="slot-name">แดช</span>
+        <div class="slot-cd-mask" id="cdmask-dash"></div>
+        <div class="slot-cd-text" id="cdtxt-dash"></div>
+      </div>
+      <div class="skill-slot" id="slot-sit" title="กด [X] นั่งพักฟื้นฟู HP/MP">
+        <span class="slot-key">X</span>
+        <span class="slot-icon">🪑</span>
+        <span class="slot-name">นั่งพัก</span>
+      </div>
+      <div class="skill-slot" id="slot-class" title="กด [TAB] หน้าต่างเปลี่ยนอาชีพ">
+        <span class="slot-key">TAB</span>
+        <span class="slot-icon">🛡️</span>
+        <span class="slot-name">อาชีพ</span>
+      </div>
+    </div>
+    <div class="exp-wrap">
+      <span>EXP</span>
+      <div class="exp-track"><div id="exp-fill" class="exp-fill"></div></div>
+      <span id="hud-status-mini" style="color:#fde68a;">READY</span>
+    </div>
+  </div>
+
+  <!-- 4. มุมขวาล่าง: เรดาร์มินิแมพวงกลม -->
+  <div class="minimap-wrap">
+    <canvas id="minimap-canvas" width="118" height="118"></canvas>
+    <div id="minimap-time-btn" class="minimap-time-icon" title="สลับช่วงเวลา [T]">☀</div>
+  </div>
+
+  <!-- 4B. ปุ่มควบคุมแบบสัมผัสบนมือถือ (แสดงเฉพาะบนมือถือ / โหมดสัมผัส) -->
+  <div id="touch-joystick-zone" aria-label="Virtual Joystick">
+    <div id="touch-joystick-knob"></div>
+  </div>
+  <div id="touch-action-pad" aria-label="Touch Controls">
+    <div class="touch-row">
+      <button type="button" id="t-btn-q" class="t-pad-btn">Q</button>
+      <button type="button" id="t-btn-e" class="t-pad-btn">E</button>
+      <button type="button" id="t-btn-r" class="t-pad-btn">R</button>
+    </div>
+    <div class="touch-row">
+      <button type="button" id="t-btn-f" class="t-pad-btn act-f">F</button>
+      <button type="button" id="t-btn-dash" class="t-pad-btn">SPC</button>
+      <button type="button" id="t-btn-atk" class="t-pad-btn atk-main">ATK</button>
+    </div>
+  </div>
+
+  <!-- 5A. หน้าต่างเลือกอาชีพ & ข้อมูลตัวละคร [TAB] -->
+  <div id="class-modal" class="modal-backdrop">
+    <div class="panel-bronze class-sheet-card">
+      <div class="modal-head">
+        <div>
+          <div style="font-size:10px;letter-spacing:0.18em;color:#c8a66a;font-weight:800;">CHARACTER &amp; CLASS GRIMOIRE</div>
+          <div style="font-size:17px;font-weight:800;color:#fde68a;">เลือกสายอาชีพทั้ง 9 คลาส &amp; คลาส 2 (กด 1-9 สลับไวได้)</div>
+        </div>
+        <button id="btn-close-class" class="c-btn">ปิด [ESC / TAB]</button>
+      </div>
+      <div class="sheet-body">
+        <div id="modal-class-list" class="cls-grid-modal"></div>
+        <div class="cls-detail-col">
+          <div class="detail-top">
+            <canvas id="modal-portrait" width="32" height="32"></canvas>
+            <div>
+              <div id="modal-cls-name" style="font-size:16px;font-weight:800;color:#fde68a;">ไทม์ทราเวลเลอร์</div>
+              <div id="modal-cls-role" style="font-size:12px;color:#c8a66a;margin-top:2px;">ควบคุมเวลา / ดีบัฟ</div>
+              <div id="modal-cls-stats" style="font-size:11px;font-family:monospace;color:#7dd3fc;margin-top:6px;">HP 120 | ATK 18 | SPD 4.9</div>
+            </div>
+          </div>
+          <div>
+            <div style="font-size:10px;letter-spacing:0.12em;color:#c8a66a;font-weight:800;margin-bottom:5px;">เลื่อนขั้นอาชีพ (TIER 2 SPECIALIZATION)</div>
+            <div id="modal-t2-list" class="t2-row"></div>
+          </div>
+          <div>
+            <div style="font-size:10px;letter-spacing:0.12em;color:#c8a66a;font-weight:800;margin-bottom:5px;">ชุดสกิลประจำอาชีพ (Q / E / R)</div>
+            <div id="modal-skill-list" class="skill-preview-list"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 5B. หน้าต่างยืนยันเข้าดันเจี้ยน -->
+  <div id="dungeon-modal" class="modal-backdrop">
+    <div class="panel-bronze dungeon-card" style="border-color:#a855f7;">
+      <div style="font-size:11px;color:#e879f9;font-weight:800;letter-spacing:0.15em;">DUNGEON PORTAL ACTIVATED</div>
+      <div style="font-size:18px;color:#fef08a;font-weight:800;margin-top:4px;">รอยแยกวิหารโบราณ (ABYSSAL RIFT)</div>
+      <p id="dungeon-hero-summary" style="font-size:12px;color:#e2d5b7;line-height:1.6;margin:10px 0 16px;">
+        พร้อมออกล่ามอนสเตอร์และเก็บเลเวลในดันเจี้ยน
+      </p>
+      <div style="display:flex;gap:8px;justify-content:center;">
+        <button id="btn-dungeon-enter" type="button" class="c-btn portal-btn">เข้าสู่ดันเจี้ยน (เตรียมเชื่อมต่อระบบต่อสู้)</button>
+        <button id="btn-dungeon-close" type="button" class="c-btn" style="padding:8px 14px;">ปิด [ESC]</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 5C. หน้าต่างปุ่มควบคุม [H] -->
+  <div id="help-modal" class="modal-backdrop">
+    <div class="panel-bronze help-card">
+      <div style="font-size:11px;color:#fbbf24;font-weight:800;letter-spacing:0.15em;">CONTROLS GUIDE</div>
+      <div style="font-size:17px;color:#fffbeb;font-weight:800;margin-top:2px;">ปุ่มควบคุมทั้งหมด</div>
+      <div class="help-grid">
+        <div><b>WASD / คลิกขวา / จอยซ้าย</b> — เดิน</div>
+        <div><b>SHIFT / ลากสุดจอย</b> — วิ่งเร็ว</div>
+        <div><b>คลิกซ้าย / J / ATK</b> — คอมโบ 3 จังหวะ</div>
+        <div><b>Q / E / R</b> — ใช้สกิลอาชีพ</div>
+        <div><b>SPACE / SPC</b> — แดชหลบหลีก</div>
+        <div><b>F</b> — สำรวจ / นั่ง / นอนเตียง / เข้าอาคาร</div>
+        <div><b>X</b> — นั่งพัก / ลุกจากเตียง</div>
+        <div><b>TAB / 1-9</b> — เปลี่ยนอาชีพ</div>
+        <div><b>T</b> — สลับกลางวัน/เย็น/คืน</div>
+        <div><b>M / V / C</b> — เสียง / กล้อง / กรอบชน</div>
+      </div>
+      <button id="btn-close-help" class="c-btn active" style="padding:7px 22px;">เข้าใจแล้ว [ESC]</button>
+    </div>
+  </div>
+
+  <!-- โหลด Three.js และโมดูลแยกส่วนตามลำดับการพึ่งพา -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="js/asset_loader.js"></script>
+  <script src="js/biome_forest.js"></script>
+  <script src="js/map_bazaar_hd2d.js"></script>
+  <script src="js/city_details.js"></script>
+  <script src="js/interiors.js"></script>
+  <script src="js/sit_system.js"></script>
+  <script src="js/classes_data.js"></script>
+  <script src="js/chibi_character.js"></script>
+  <script src="js/sprite_sheet_override.js"></script>
+  <script src="js/sound_engine.js"></script>
+  <script src="js/living_world.js"></script>
+  <script src="js/hd2d_atmosphere.js"></script>
+  <script src="js/hd2d_trees.js"></script>
+  <script src="js/hd2d_paths.js"></script>
+  <script src="js/hd2d_water.js"></script>
+  <script src="js/hd2d_town_floor.js"></script>
+  <script src="js/hd2d_pixel_materials.js"></script>
+  <script>
+    (function boot() {
+      const canvas = document.getElementById('game-canvas');
+      const portraitCanvas = document.getElementById('portrait-canvas');
+      const modalPortrait = document.getElementById('modal-portrait');
+      const titleEl = document.getElementById('hud-class-title');
+      const tierTagEl = document.getElementById('hud-tier-tag');
+      const hpFillEl = document.getElementById('hp-fill');
+      const hpValEl = document.getElementById('hp-val');
+      const mpFillEl = document.getElementById('mp-fill');
+      const mpValEl = document.getElementById('mp-val');
+      const dashFillEl = document.getElementById('dash-fill');
+      const statusMiniEl = document.getElementById('hud-status-mini');
+      const coordsEl = document.getElementById('hud-coords');
+      const soundBtnEl = document.getElementById('hud-sound-btn');
+      const zoneNameEl = document.getElementById('hud-zone-name');
+      const timeToggleEl = document.getElementById('hud-time-toggle');
+      const minimapTimeBtn = document.getElementById('minimap-time-btn');
+      const minimapCanvas = document.getElementById('minimap-canvas');
+      const mmCtx = minimapCanvas.getContext('2d');
+      const interactPromptEl = document.getElementById('interact-prompt');
+      const interactTagEl = document.getElementById('interact-tag');
+      const interactLabelEl = document.getElementById('interact-label');
+      const toastEl = document.getElementById('toast-box');
+      const zoneBannerEl = document.getElementById('zone-banner');
+      const bannerTitleEl = document.getElementById('banner-title');
+      const bannerSubEl = document.getElementById('banner-sub');
+
+      const classModalEl = document.getElementById('class-modal');
+      const dungeonModalEl = document.getElementById('dungeon-modal');
+      const helpModalEl = document.getElementById('help-modal');
+      const dungeonSummaryEl = document.getElementById('dungeon-hero-summary');
+
+      const CLASS_SKILLS = {
+        time_traveler: [
+          { key: 'Q', icon: '⏳', name: 'Chrono Bolt', desc: 'ยิงคลื่นนาฬิกาลดความเร็วศัตรู', mp: 14, cd: 3.5, scale: 2.2 },
+          { key: 'E', icon: '🌀', name: 'Time Warp',   desc: 'สร้างวงแหวนเร่งเวลาและฟื้นฟูสเตมิน่า', mp: 24, cd: 6.5, scale: 3.4 },
+          { key: 'R', icon: '🕰️', name: 'Time Stop',   desc: 'หยุดเวลาในอาณาเขตกว้างรอบตัว', mp: 42, cd: 12.0, scale: 5.0 },
+        ],
+        plague: [
+          { key: 'Q', icon: '🧪', name: 'Venom Flask', desc: 'ปาขวดพิษกัดกร่อนเป็นวงกว้าง', mp: 14, cd: 3.5, scale: 2.4 },
+          { key: 'E', icon: '☠️', name: 'Miasma Cloud', desc: 'ปล่อยหมอกพิษต่อเนื่องรอบตัว', mp: 24, cd: 7.0, scale: 3.8 },
+          { key: 'R', icon: '☣️', name: 'Pandemic',    desc: 'ระเบิดพิษรุนแรงกระจายทั่วพื้นที่', mp: 44, cd: 13.0, scale: 5.2 },
+        ],
+        priest: [
+          { key: 'Q', icon: '✨', name: 'Holy Smite',  desc: 'ฟาดแสงศักดิ์สิทธิ์ใส่ศัตรูเบื้องหน้า', mp: 14, cd: 3.2, scale: 2.3 },
+          { key: 'E', icon: '💚', name: 'Divine Heal', desc: 'ฟื้นฟู HP ตนเอง 40% ทันที', mp: 25, cd: 6.5, scale: 3.2, heal: 45 },
+          { key: 'R', icon: '👼', name: 'Sanctuary',   desc: 'กางม่านแสงชำระล้างและฟื้นพลังเต็มพิกัด', mp: 40, cd: 13.0, scale: 4.8, heal: 80 },
+        ],
+        knight: [
+          { key: 'Q', icon: '🛡️', name: 'Shield Bash', desc: 'กระแทกโล่เปิดจังหวะสตันศัตรู', mp: 12, cd: 3.5, scale: 2.2 },
+          { key: 'E', icon: '⚔️', name: 'Aegis Guard', desc: 'ตั้งโล่พลังเสริมเกราะและฟื้น HP เล็กน้อย', mp: 20, cd: 6.5, scale: 3.0, heal: 25 },
+          { key: 'R', icon: '👑', name: 'Royal Slash', desc: 'ฟาดคลื่นดาบอัศวินผ่าแนวหน้า', mp: 38, cd: 11.5, scale: 4.8 },
+        ],
+        bard: [
+          { key: 'Q', icon: '🎵', name: 'Sonic Chord', desc: 'ดีดคลื่นเสียงเจาะเกราะศัตรู', mp: 12, cd: 3.0, scale: 2.4 },
+          { key: 'E', icon: '🎶', name: 'Hymn of Wind', desc: 'บรรเลงเพลงฟื้น HP และรีเซ็ตแดช', mp: 22, cd: 6.0, scale: 3.4, heal: 30 },
+          { key: 'R', icon: '🎼', name: 'Grand Finale', desc: 'ระเบิดซิมโฟนีรอบตัวแบบต่อเนื่อง', mp: 40, cd: 12.0, scale: 5.0 },
+        ],
+        wizard: [
+          { key: 'Q', icon: '❄️', name: 'Frost Lance', desc: 'ยิงหอกน้ำแข็งความเร็วสูง', mp: 16, cd: 3.2, scale: 2.5 },
+          { key: 'E', icon: '💎', name: 'Ice Nova',    desc: 'ระเบิดวงแหวนน้ำแข็งแช่แข็งรอบตัว', mp: 28, cd: 7.0, scale: 3.9 },
+          { key: 'R', icon: '🌠', name: 'Astral Storm', desc: 'เรียกพายุเวทธาตุถล่มพื้นที่กว้าง', mp: 48, cd: 13.5, scale: 5.5 },
+        ],
+        ranger: [
+          { key: 'Q', icon: '🏹', name: 'Piercing Shot', desc: 'ยิงลูกธนูเจาะทะลุแนวตรง', mp: 12, cd: 3.0, scale: 2.2 },
+          { key: 'E', icon: '🍃', name: 'Wind Volley',   desc: 'ระดมยิงฝนธนูแผ่เป็นพัด', mp: 22, cd: 6.0, scale: 3.5 },
+          { key: 'R', icon: '⚡', name: 'Arrow Rain',    desc: 'ปล่อยห่าธนูมรกตถล่มจากฟากฟ้า', mp: 40, cd: 12.0, scale: 5.0 },
+        ],
+        templar: [
+          { key: 'Q', icon: '🔥', name: 'Flame Cleave', desc: 'ฟาดดาบเพลิงเป็นคลื่นไฟข้างหน้า', mp: 14, cd: 3.4, scale: 2.6 },
+          { key: 'E', icon: '✝️', name: 'Zealot Vow',   desc: 'ปลุกเพลิงศักดิ์สิทธิ์ฟื้น HP และออร่า', mp: 24, cd: 7.0, scale: 3.4, heal: 30 },
+          { key: 'R', icon: '☄️', name: 'Judgment',     desc: 'ทุบดาบพิพากษาแผ่นดินสะเทือน', mp: 44, cd: 13.0, scale: 5.4 },
+        ],
+        necromancer: [
+          { key: 'Q', icon: '💀', name: 'Soul Harvest', desc: 'เกี่ยววิญญาณและดูดเลือดฟื้น HP', mp: 15, cd: 3.4, scale: 2.5, heal: 18 },
+          { key: 'E', icon: '👻', name: 'Wraith Ring',  desc: 'ปลดปล่อยวงแหวนวิญญาณรอบตัว', mp: 26, cd: 7.0, scale: 3.8 },
+          { key: 'R', icon: '🕯️', name: 'Abyssal Call', desc: 'เปิดอาณาเขตยมโลกดูดกลืนพลังชีวิต', mp: 46, cd: 13.5, scale: 5.3, heal: 35 },
+        ],
+      };
+
+      BazaarHD2DMap.init(canvas);
+      const scene = BazaarHD2DMap.getScene();
+      if (window.CityDetails) CityDetails.init(scene);
+      if (window.Interiors) Interiors.init(scene);
+      if (window.SitSystem) SitSystem.init(scene);
+      if (window.LivingWorld) LivingWorld.init(scene);
+      if (window.HD2DAtmosphere) HD2DAtmosphere.init(scene);
+      if (window.HD2DTrees) HD2DTrees.init(scene);
+      if (window.HD2DPaths) HD2DPaths.init(scene);
+      if (window.HD2DWater) HD2DWater.init(scene);
+      if (window.HD2DTownFloor) HD2DTownFloor.init(scene);
+      if (window.HD2DPixelMaterials) HD2DPixelMaterials.init(scene);
+
+      const hero = {
+        x: 0.0,
+        y: 1.6,
+        z: 2.2,
+        vx: 0,
+        vz: 0,
+        r: 0.45,
+        speed: 4.9,
+        facingX: 0,
+        facingZ: 1,
+        facingAngle: 0,
+        walkPhase: 0,
+        isMoving: false,
+        isSitting: false,
+        isSleeping: false,
+        classId: 'time_traveler',
+        tier2Id: null,
+
+        hp: 120,
+        maxHp: 120,
+        mp: 100,
+        maxMp: 100,
+        level: 1,
+        exp: 34,
+
+        attackCd: 0,
+        attackLockTimer: 0,
+        attackLungeTimer: 0,
+        attackDirX: 0,
+        attackDirZ: 1,
+
+        skillCds: [0, 0, 0],
+        skillMaxCds: [3.5, 6.5, 12.0],
+
+        dashTimer: 0,
+        dashCd: 0,
+        dashMaxCd: 0.75,
+        dashDirX: 0,
+        dashDirZ: 1,
+
+        moveTarget: null,
+      };
+
+      const chibiMesh = ChibiCharacter.createCharacterMesh(hero.classId, hero.tier2Id);
+      BazaarHD2DMap.addEntityMesh(chibiMesh);
+
+      function isInsideBuilding() {
+        return Boolean(window.Interiors && Interiors.isInside());
+      }
+
+      function standOrWakeHero() {
+        if (hero.isSleeping && window.Interiors) Interiors.wakeUp(hero);
+        if (hero.isSitting && window.SitSystem) SitSystem.standUp(hero);
+      }
+
+      const groundFx = [];
+      function spawnGroundRing(x, y, z, colorHex, startScale, endScale, duration) {
+        const mesh = new THREE.Mesh(
+          new THREE.RingGeometry(0.32, 0.48, 22),
+          new THREE.MeshBasicMaterial({
+            color: colorHex,
+            side: THREE.DoubleSide,
+            transparent: true,
+            opacity: 0.88,
+            depthWrite: false,
+          })
+        );
+        mesh.rotation.x = -Math.PI * 0.5;
+        mesh.position.set(x, y + 0.08, z);
+        mesh.scale.setScalar(startScale);
+        BazaarHD2DMap.addEntityMesh(mesh);
+        groundFx.push({ mesh, life: duration, maxLife: duration, startScale, endScale });
+      }
+
+      const aimReticle = new THREE.Mesh(
+        new THREE.RingGeometry(0.24, 0.34, 16),
+        new THREE.MeshBasicMaterial({
+          color: 0xfde047,
+          side: THREE.DoubleSide,
+          transparent: true,
+          opacity: 0.55,
+          depthWrite: false,
+        })
+      );
+      aimReticle.rotation.x = -Math.PI * 0.5;
+      aimReticle.visible = false;
+      BazaarHD2DMap.addEntityMesh(aimReticle);
+
+      function drawClassPortrait(targetCanvas, baseId, tier2Id) {
+        const g = targetCanvas.getContext('2d');
+        g.imageSmoothingEnabled = false;
+        g.clearRect(0, 0, 32, 32);
+
+        const base = ChibiClassesData.getBaseClass(baseId);
+        const t2 = tier2Id ? ChibiClassesData.getTier2Class(baseId, tier2Id) : null;
+        const pal = base.palette;
+        const hair = t2 ? t2.hair : pal.hair;
+        const cloak = t2 ? t2.cloak : pal.cloak;
+        const accent = t2 ? t2.accent : pal.accent;
+        const skin = pal.skin || '#ffe0c2';
+
+        g.fillStyle = accent;
+        g.globalAlpha = 0.18;
+        g.fillRect(0, 0, 32, 32);
+        g.globalAlpha = 1.0;
+
+        g.fillStyle = cloak;
+        g.fillRect(6, 23, 20, 9);
+        g.fillStyle = accent;
+        g.fillRect(9, 23, 14, 3);
+        g.fillStyle = '#e8ae2a';
+        g.fillRect(14, 24, 4, 2);
+
+        const isPlague = pal.hatType === 'plague_mask';
+        g.fillStyle = isPlague ? '#262030' : skin;
+        g.fillRect(9, 11, 14, 12);
+        g.fillRect(10, 10, 12, 14);
+
+        if (isPlague) {
+          g.fillStyle = '#e8ae2a';
+          g.fillRect(10, 15, 4, 4); g.fillRect(18, 15, 4, 4);
+          g.fillStyle = accent;
+          g.fillRect(11, 16, 2, 2); g.fillRect(19, 16, 2, 2);
+          g.fillStyle = '#3f354d';
+          g.fillRect(14, 18, 4, 5);
+        } else {
+          g.fillStyle = hair;
+          g.fillRect(7, 9, 18, 5);
+          g.fillRect(7, 13, 3, 10);
+          g.fillRect(22, 13, 3, 10);
+          g.fillStyle = '#1e1210';
+          g.fillRect(11, 16, 3, 3); g.fillRect(18, 16, 3, 3);
+          g.fillStyle = accent;
+          g.fillRect(11, 17, 2, 2); g.fillRect(18, 17, 2, 2);
+          g.fillStyle = '#ffffff';
+          g.fillRect(11, 16, 1, 1); g.fillRect(18, 16, 1, 1);
+          g.fillStyle = '#a85549';
+          g.fillRect(15, 21, 2, 1);
+        }
+
+        if (pal.hatType === 'tophat') {
+          g.fillStyle = '#1e1928';
+          g.fillRect(6, 8, 20, 2);
+          g.fillRect(9, 2, 14, 7);
+          g.fillStyle = '#e8ae2a';
+          g.fillRect(9, 7, 14, 2);
+        } else if (pal.hatType === 'wizard_hat') {
+          g.fillStyle = cloak;
+          g.fillRect(5, 9, 22, 2);
+          g.fillRect(9, 5, 14, 4);
+          g.fillRect(12, 2, 9, 3);
+          g.fillStyle = accent;
+          g.fillRect(9, 8, 14, 1);
+        } else if (pal.hatType === 'knight_helm') {
+          g.fillStyle = '#9eb0c4';
+          g.fillRect(8, 7, 16, 6);
+          g.fillStyle = accent;
+          g.fillRect(14, 3, 4, 5);
+        } else if (pal.hatType === 'necro_hood') {
+          g.fillStyle = cloak;
+          g.fillRect(7, 7, 18, 7);
+          g.fillStyle = '#0f0c18';
+          g.fillRect(10, 12, 12, 10);
+          g.fillStyle = accent;
+          g.fillRect(11, 16, 3, 2); g.fillRect(18, 16, 3, 2);
+        } else {
+          g.fillStyle = '#e8ae2a';
+          g.fillRect(9, 8, 14, 2);
+          g.fillStyle = accent;
+          g.fillRect(15, 7, 2, 2);
+        }
+      }
+
+      let toastTimer = 0;
+      function showToast(msg, borderHex = '#eab308') {
+        toastEl.textContent = msg;
+        toastEl.style.borderColor = borderHex;
+        toastEl.style.display = 'block';
+        toastTimer = 3.5;
+      }
+
+      let lastZoneName = '';
+      let bannerTimer = 0;
+      function triggerZoneBanner(zoneName) {
+        if (!zoneName || zoneName === lastZoneName) return;
+        lastZoneName = zoneName;
+        bannerTitleEl.textContent = zoneName;
+        bannerSubEl.textContent = isInsideBuilding()
+          ? 'INTERIOR'
+          : (hero.z > 27.2 ? 'ANCIENT GIANTWOOD' : hero.z < -12 ? 'NORTHERN SANCTUM' : 'GOLDEN BAZAAR');
+        zoneBannerEl.classList.add('show');
+        bannerTimer = 2.6;
+      }
+
+      function refreshSoundBadge() {
+        const on = window.SoundEngine ? SoundEngine.isEnabled() : true;
+        soundBtnEl.textContent = on ? '🔊 เสียง' : '🔇 ปิดเสียง';
+        soundBtnEl.classList.toggle('muted', !on);
+      }
+
+      function handleToggleSound() {
+        if (!window.SoundEngine) return;
+        const on = SoundEngine.toggleMute();
+        refreshSoundBadge();
+        showToast(on ? 'เปิดเสียงเอฟเฟกต์ บรรยากาศ และดนตรีแล้ว 🔊' : 'ปิดเสียงชั่วคราวแล้ว 🔇', on ? '#34d399' : '#f87171');
+      }
+
+      function handleCycleTime() {
+        if (window.SoundEngine) SoundEngine.unlock();
+        const tp = BazaarHD2DMap.toggleTimeOfDay();
+        timeToggleEl.textContent = `${tp.icon} ${tp.nameTh} [T]`;
+        minimapTimeBtn.textContent = tp.icon;
+        showToast(`เปลี่ยนช่วงเวลาเป็น ${tp.nameTh}`, tp.id === 'night' ? '#7dd3fc' : '#fbbf24');
+      }
+
+      soundBtnEl.addEventListener('click', handleToggleSound);
+      timeToggleEl.addEventListener('click', handleCycleTime);
+      minimapTimeBtn.addEventListener('click', handleCycleTime);
+      document.getElementById('btn-cam').addEventListener('click', () => BazaarHD2DMap.cycleCameraPreset());
+
+      function getCurrentAccent() {
+        const base = ChibiClassesData.getBaseClass(hero.classId);
+        const t2 = hero.tier2Id ? ChibiClassesData.getTier2Class(hero.classId, hero.tier2Id) : null;
+        return t2 ? t2.accent : base.color;
+      }
+
+      function getSkillsForHero() {
+        return CLASS_SKILLS[hero.classId] || CLASS_SKILLS.time_traveler;
+      }
+
+      function refreshHudInfo() {
+        const base = ChibiClassesData.getBaseClass(hero.classId);
+        const t2 = hero.tier2Id ? ChibiClassesData.getTier2Class(hero.classId, hero.tier2Id) : null;
+
+        titleEl.textContent = t2 ? `${base.nameTh} • ${t2.nameTh}` : base.nameTh;
+        tierTagEl.textContent = t2 ? 'TIER II' : 'CLASS I';
+        tierTagEl.style.color = getCurrentAccent();
+        tierTagEl.style.borderColor = getCurrentAccent();
+
+        const baseHp = (base.stats && base.stats.hp) ? base.stats.hp : 120;
+        hero.maxHp = t2 ? Math.round(baseHp * 1.25) : baseHp;
+        hero.hp = Math.min(hero.hp, hero.maxHp);
+
+        aimReticle.material.color.set(getCurrentAccent());
+        drawClassPortrait(portraitCanvas, hero.classId, hero.tier2Id);
+        drawClassPortrait(modalPortrait, hero.classId, hero.tier2Id);
+
+        const skills = getSkillsForHero();
+        ['q', 'e', 'r'].forEach((k, i) => {
+          const sk = skills[i];
+          document.getElementById(`icon-${k}`).textContent = sk.icon;
+          document.getElementById(`name-${k}`).textContent = sk.name;
+          document.getElementById(`mp-${k}`).textContent = sk.mp;
+          document.getElementById(`slot-${k}`).title = `[${sk.key}] ${sk.name} (${sk.mp} MP) — ${sk.desc}`;
+          hero.skillMaxCds[i] = sk.cd;
+        });
+
+        renderClassModalContent();
+      }
+
+      function selectBaseClassByIndex(idx) {
+        const cls = ChibiClassesData.BASE_CLASSES[idx];
+        if (!cls) return;
+        hero.classId = cls.id;
+        hero.tier2Id = null;
+        hero.speed = (cls.stats && cls.stats.spd ? cls.stats.spd : 4.5) + 0.4;
+        hero.skillCds = [0, 0, 0];
+        if (window.SoundEngine) {
+          SoundEngine.unlock();
+          SoundEngine.playClassChange();
+        }
+        refreshHudInfo();
+      }
+
+      function renderClassModalContent() {
+        const listEl = document.getElementById('modal-class-list');
+        const t2El = document.getElementById('modal-t2-list');
+        const skEl = document.getElementById('modal-skill-list');
+        const base = ChibiClassesData.getBaseClass(hero.classId);
+        const t2 = hero.tier2Id ? ChibiClassesData.getTier2Class(hero.classId, hero.tier2Id) : null;
+
+        listEl.innerHTML = '';
+        ChibiClassesData.BASE_CLASSES.forEach((cls, idx) => {
+          const btn = document.createElement('button');
+          btn.className = 'cls-item' + (cls.id === hero.classId ? ' active' : '');
+          btn.innerHTML = `<span>${idx + 1}. ${cls.nameTh} <small style="color:#a89678;font-weight:500;">(${cls.nameEn})</small></span><span class="cls-dot" style="background:${cls.color}"></span>`;
+          btn.onclick = () => selectBaseClassByIndex(idx);
+          listEl.appendChild(btn);
+        });
+
+        document.getElementById('modal-cls-name').textContent = t2
+          ? `${base.nameTh} → ${t2.nameTh} (${t2.nameEn})`
+          : `${base.nameTh} (${base.nameEn})`;
+        document.getElementById('modal-cls-role').textContent = base.roleTh || 'นักผจญภัย';
+        const st = base.stats || { hp: 120, atk: 18, spd: 4.5 };
+        document.getElementById('modal-cls-stats').textContent =
+          `HP ${hero.maxHp}  |  ATK ${t2 ? Math.round((st.atk || 18) * 1.25) : (st.atk || 18)}  |  SPD ${hero.speed.toFixed(1)}`;
+
+        t2El.innerHTML = '';
+        const b1 = document.createElement('button');
+        b1.className = 'c-btn' + (!hero.tier2Id ? ' active' : '');
+        b1.textContent = 'คลาส 1 (พื้นฐาน)';
+        b1.onclick = () => {
+          hero.tier2Id = null;
+          if (window.SoundEngine) SoundEngine.playClassChange();
+          refreshHudInfo();
+        };
+        t2El.appendChild(b1);
+
+        base.tier2.forEach((sub) => {
+          const b = document.createElement('button');
+          b.className = 'c-btn' + (hero.tier2Id === sub.id ? ' active' : '');
+          b.textContent = `★ ${sub.nameTh}`;
+          b.onclick = () => {
+            hero.tier2Id = sub.id;
+            if (window.SoundEngine) SoundEngine.playClassChange();
+            refreshHudInfo();
+          };
+          t2El.appendChild(b);
+        });
+
+        skEl.innerHTML = '';
+        getSkillsForHero().forEach((sk) => {
+          const row = document.createElement('div');
+          row.className = 'skill-preview-item';
+          row.innerHTML = `<span style="font-size:18px;">${sk.icon}</span><div><b style="color:#fde68a;">[${sk.key}] ${sk.name}</b> <span style="color:#60a5fa;">(${sk.mp} MP • CD ${sk.cd}s)</span><div style="color:#b8a586;margin-top:2px;">${sk.desc}</div></div>`;
+          skEl.appendChild(row);
+        });
+      }
+
+      function isAnyModalOpen() {
+        return classModalEl.classList.contains('open')
+          || dungeonModalEl.classList.contains('open')
+          || helpModalEl.classList.contains('open');
+      }
+
+      function closeAllModals() {
+        classModalEl.classList.remove('open');
+        dungeonModalEl.classList.remove('open');
+        helpModalEl.classList.remove('open');
+      }
+
+      function toggleClassModal() {
+        if (window.SoundEngine) SoundEngine.unlock();
+        const willOpen = !classModalEl.classList.contains('open');
+        closeAllModals();
+        if (willOpen) {
+          renderClassModalContent();
+          classModalEl.classList.add('open');
+          keys.clear();
+          isAttackHeld = false;
+          isRightMoveHeld = false;
+          hero.moveTarget = null;
+        }
+      }
+
+      function openHelpModal() {
+        closeAllModals();
+        helpModalEl.classList.add('open');
+        keys.clear();
+      }
+
+      function openDungeonModal() {
+        closeAllModals();
+        const base = ChibiClassesData.getBaseClass(hero.classId);
+        const t2 = hero.tier2Id ? ChibiClassesData.getTier2Class(hero.classId, hero.tier2Id) : null;
+        const classLabel = t2 ? `${base.nameTh} (${t2.nameTh})` : base.nameTh;
+        dungeonSummaryEl.textContent =
+          `อาชีพปัจจุบัน: ${classLabel} (LV.${hero.level}) | พอร์ทัลพร้อมส่งเข้าสู่ด่านดันเจี้ยนตีมอนสเตอร์เก็บเลเวลแล้ว`;
+        dungeonModalEl.classList.add('open');
+        keys.clear();
+        isAttackHeld = false;
+        isRightMoveHeld = false;
+        hero.moveTarget = null;
+        if (window.SoundEngine) SoundEngine.playInteract('portal');
+        spawnGroundRing(hero.x, hero.y, hero.z, 0xe879f9, 0.5, 3.4, 0.48);
+      }
+
+      document.getElementById('portrait-btn').addEventListener('click', toggleClassModal);
+      document.getElementById('btn-open-class').addEventListener('click', toggleClassModal);
+      document.getElementById('slot-class').addEventListener('click', toggleClassModal);
+      document.getElementById('btn-close-class').addEventListener('click', closeAllModals);
+      document.getElementById('btn-help').addEventListener('click', openHelpModal);
+      document.getElementById('btn-close-help').addEventListener('click', closeAllModals);
+      document.getElementById('btn-dungeon-close').addEventListener('click', closeAllModals);
+      document.getElementById('btn-dungeon-enter').addEventListener('click', () => {
+        if (window.SoundEngine) SoundEngine.playInteract('portal');
+        spawnGroundRing(0, 3.2, -29.2, 0xfde047, 0.8, 4.5, 0.55);
+        closeAllModals();
+      });
+
+      function drawMinimap() {
+        const md = BazaarHD2DMap.getMinimapData();
+        const w = minimapCanvas.width;
+        const h = minimapCanvas.height;
+        const cx = w * 0.5;
+        const cy = h * 0.5;
+        const scale = 1.65;
+
+        mmCtx.clearRect(0, 0, w, h);
+        mmCtx.save();
+        mmCtx.beginPath();
+        mmCtx.arc(cx, cy, cx - 2, 0, Math.PI * 2);
+        mmCtx.clip();
+
+        const inForest = hero.z > 27.2;
+        mmCtx.fillStyle = md.timeId === 'night'
+          ? (inForest ? '#07161a' : '#0e1326')
+          : (inForest ? '#101d13' : '#1b140d');
+        mmCtx.fillRect(0, 0, w, h);
+
+        mmCtx.strokeStyle = inForest ? 'rgba(110, 231, 183, 0.16)' : 'rgba(200, 166, 106, 0.14)';
+        mmCtx.lineWidth = 1;
+        mmCtx.beginPath();
+        mmCtx.arc(cx, cy, 24, 0, Math.PI * 2);
+        mmCtx.arc(cx, cy, 46, 0, Math.PI * 2);
+        mmCtx.moveTo(cx, 4); mmCtx.lineTo(cx, h - 4);
+        mmCtx.moveTo(4, cy); mmCtx.lineTo(w - 4, cy);
+        mmCtx.stroke();
+
+        if (!isInsideBuilding()) {
+          const toMm = (wx, wz) => [cx + (wx - hero.x) * scale, cy + (wz - hero.z) * scale];
+
+          const [px, py] = toMm(md.portal.x, md.portal.z);
+          mmCtx.fillStyle = '#e879f9';
+          mmCtx.beginPath(); mmCtx.arc(px, py, 5, 0, Math.PI * 2); mmCtx.fill();
+
+          const [fx, fy] = toMm(md.campfire.x, md.campfire.z);
+          mmCtx.fillStyle = '#fb923c';
+          mmCtx.beginPath(); mmCtx.arc(fx, fy, 3.8, 0, Math.PI * 2); mmCtx.fill();
+
+          const [sx, sy] = toMm(md.pedestal.x, md.pedestal.z);
+          mmCtx.fillStyle = '#38bdf8';
+          mmCtx.fillRect(sx - 2.5, sy - 2.5, 5, 5);
+
+          if (window.BiomeForest) {
+            const fmd = window.BiomeForest.getMinimapData();
+            if (fmd.shrine) {
+              const [shx, shy] = toMm(fmd.shrine.x, fmd.shrine.z);
+              mmCtx.fillStyle = '#34d399';
+              mmCtx.beginPath(); mmCtx.arc(shx, shy, 4.8, 0, Math.PI * 2); mmCtx.fill();
+            }
+            if (fmd.outpostFire) {
+              const [ox, oy] = toMm(fmd.outpostFire.x, fmd.outpostFire.z);
+              mmCtx.fillStyle = '#fb923c';
+              mmCtx.beginPath(); mmCtx.arc(ox, oy, 3.6, 0, Math.PI * 2); mmCtx.fill();
+            }
+          }
+
+          md.chests.forEach((c) => {
+            if (c.opened) return;
+            const [tx, ty] = toMm(c.x, c.z);
+            mmCtx.fillStyle = '#facc15';
+            mmCtx.fillRect(tx - 3, ty - 2.5, 6, 5);
+          });
+
+          mmCtx.fillStyle = '#a3e635';
+          md.npcs.forEach((n) => {
+            const [nx, ny] = toMm(n.x, n.z);
+            mmCtx.beginPath(); mmCtx.arc(nx, ny, 2.5, 0, Math.PI * 2); mmCtx.fill();
+          });
+        }
+
+        mmCtx.save();
+        mmCtx.translate(cx, cy);
+        mmCtx.rotate(-hero.facingAngle + Math.PI);
+        mmCtx.fillStyle = '#fef08a';
+        mmCtx.beginPath();
+        mmCtx.moveTo(0, -6); mmCtx.lineTo(4.5, 5); mmCtx.lineTo(0, 2.5); mmCtx.lineTo(-4.5, 5);
+        mmCtx.closePath();
+        mmCtx.fill();
+        mmCtx.restore();
+
+        mmCtx.restore();
+      }
+
+      const keys = new Set();
+      let pointerClientX = window.innerWidth * 0.5;
+      let pointerClientY = window.innerHeight * 0.5;
+      let hasPointer = false;
+      let isAttackHeld = false;
+      let isRightMoveHeld = false;
+      let showColliders = false;
+
+      let joyTouchId = null;
+      let joyMoveX = 0;
+      let joyMoveZ = 0;
+      let joySprint = false;
+
+      const joyZone = document.getElementById('touch-joystick-zone');
+      const joyKnob = document.getElementById('touch-joystick-knob');
+
+      function resetJoystick() {
+        joyTouchId = null;
+        joyMoveX = 0;
+        joyMoveZ = 0;
+        joySprint = false;
+        joyKnob.style.transform = 'translate(0px, 0px)';
+      }
+
+      function detectTouchMode() {
+        const coarse = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+        const hasTouch = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
+        const narrowScreen = window.innerWidth <= 768;
+        const enabled = Boolean((coarse && (hasTouch || narrowScreen)) || (hasTouch && narrowScreen));
+        document.body.classList.toggle('touch-mode', enabled);
+        if (!enabled) resetJoystick();
+      }
+
+      detectTouchMode();
+      window.addEventListener('resize', detectTouchMode);
+      if (window.matchMedia) {
+        const mq = window.matchMedia('(pointer: coarse)');
+        if (mq.addEventListener) mq.addEventListener('change', detectTouchMode);
+      }
+
+      function aimAtPointer() {
+        const worldPt = hasPointer ? BazaarHD2DMap.screenToWorld(pointerClientX, pointerClientY, hero.y) : null;
+        if (worldPt) {
+          const dx = worldPt.x - hero.x;
+          const dz = worldPt.z - hero.z;
+          const dist = Math.hypot(dx, dz);
+          if (dist > 0.08) {
+            hero.attackDirX = dx / dist;
+            hero.attackDirZ = dz / dist;
+            hero.facingAngle = Math.atan2(hero.attackDirX, hero.attackDirZ);
+            return;
+          }
+        }
+        hero.attackDirX = Math.sin(hero.facingAngle);
+        hero.attackDirZ = Math.cos(hero.facingAngle);
+      }
+
+      function performAttack() {
+        if (isAnyModalOpen() || hero.attackCd > 0 || hero.dashTimer > 0) return;
+        if (window.SoundEngine) SoundEngine.unlock();
+        standOrWakeHero();
+
+        aimAtPointer();
+        hero.moveTarget = null;
+        hero.attackCd = 0.32;
+        hero.attackLockTimer = 0.24;
+        hero.attackLungeTimer = 0.09;
+
+        ChibiCharacter.triggerAttackAnim(chibiMesh);
+
+        if (window.SoundEngine) {
+          const base = ChibiClassesData.getBaseClass(hero.classId);
+          const step = (chibiMesh.userData && chibiMesh.userData.rig) ? chibiMesh.userData.rig.attackComboStep : 0;
+          SoundEngine.playAttack(base && base.palette ? base.palette.propType : 'greatsword', step);
+        }
+
+        const fxX = hero.x + hero.attackDirX * 0.95;
+        const fxZ = hero.z + hero.attackDirZ * 0.95;
+        const fxY = isInsideBuilding() ? hero.y : BazaarHD2DMap.getElevation(fxX, fxZ);
+        spawnGroundRing(fxX, fxY, fxZ, getCurrentAccent(), 0.45, 1.45, 0.22);
+      }
+
+      function castSkill(slotIdx) {
+        if (isAnyModalOpen() || hero.dashTimer > 0) return;
+        if (window.SoundEngine) SoundEngine.unlock();
+        const sk = getSkillsForHero()[slotIdx];
+        if (!sk) return;
+
+        if (hero.skillCds[slotIdx] > 0) {
+          showToast(`สกิล ${sk.name} กำลังคูลดาวน์ (${hero.skillCds[slotIdx].toFixed(1)}s)`, '#94a3b8');
+          return;
+        }
+        if (hero.mp < sk.mp) {
+          showToast(`MP ไม่พอสำหรับ ${sk.name} (ต้องการ ${sk.mp} MP)`, '#60a5fa');
+          return;
+        }
+
+        standOrWakeHero();
+        aimAtPointer();
+        hero.mp = Math.max(0, hero.mp - sk.mp);
+        hero.skillCds[slotIdx] = sk.cd;
+        hero.attackLockTimer = 0.28;
+
+        if (sk.heal) {
+          hero.hp = Math.min(hero.maxHp, hero.hp + sk.heal);
+          spawnGroundRing(hero.x, hero.y, hero.z, 0x34d399, 0.5, sk.scale, 0.48);
+        }
+
+        ChibiCharacter.triggerAttackAnim(chibiMesh);
+        if (window.SoundEngine) {
+          const base = ChibiClassesData.getBaseClass(hero.classId);
+          SoundEngine.playAttack(base && base.palette ? base.palette.propType : 'greatsword', slotIdx === 2 ? 2 : 1);
+        }
+
+        const dist = slotIdx === 0 ? 1.5 : 0.4;
+        const fxX = hero.x + hero.attackDirX * dist;
+        const fxZ = hero.z + hero.attackDirZ * dist;
+        const fxY = isInsideBuilding() ? hero.y : BazaarHD2DMap.getElevation(fxX, fxZ);
+        spawnGroundRing(fxX, fxY, fxZ, getCurrentAccent(), 0.5, sk.scale, 0.45);
+        if (slotIdx === 2) {
+          spawnGroundRing(fxX, fxY, fxZ, 0xffffff, 0.3, sk.scale * 0.72, 0.35);
+        }
+        showToast(`${sk.icon} ใช้สกิล ${sk.name}!`, getCurrentAccent());
+      }
+
+      function performDash(inputX, inputZ) {
+        if (isAnyModalOpen() || hero.dashCd > 0 || hero.dashTimer > 0) return;
+        if (window.SoundEngine) SoundEngine.unlock();
+        standOrWakeHero();
+
+        if (Math.hypot(inputX, inputZ) > 0.1) {
+          const len = Math.hypot(inputX, inputZ);
+          hero.dashDirX = inputX / len;
+          hero.dashDirZ = inputZ / len;
+        } else {
+          hero.dashDirX = Math.sin(hero.facingAngle);
+          hero.dashDirZ = Math.cos(hero.facingAngle);
+        }
+
+        hero.moveTarget = null;
+        hero.facingAngle = Math.atan2(hero.dashDirX, hero.dashDirZ);
+        hero.dashTimer = 0.17;
+        hero.dashCd = hero.dashMaxCd;
+        hero.attackLockTimer = 0;
+
+        if (window.SoundEngine) SoundEngine.playDash();
+        spawnGroundRing(hero.x, hero.y, hero.z, 0x38bdf8, 0.5, 1.8, 0.28);
+      }
+
+      function setRightClickDestination(clientX, clientY, showRing) {
+        if (isAnyModalOpen()) return;
+        if (window.SoundEngine) SoundEngine.unlock();
+        standOrWakeHero();
+        const pt = BazaarHD2DMap.screenToWorld(clientX, clientY, hero.y);
+        if (!pt) return;
+        hero.moveTarget = { x: pt.x, z: pt.z };
+        if (showRing) spawnGroundRing(pt.x, isInsideBuilding() ? hero.y : pt.y, pt.z, 0xfde047, 0.95, 0.2, 0.28);
+      }
+
+      function handleRelaxAction() {
+        if (hero.isSleeping && window.Interiors) {
+          Interiors.wakeUp(hero);
+          if (window.SoundEngine) SoundEngine.playSit(false);
+          showToast('ตื่นนอนเรียบร้อย พร้อมออกเดินทางต่อ!', '#93c5fd');
+          return;
+        }
+        if (!hero.isSitting && window.Interiors && window.SitSystem) {
+          const tavChair = Interiors.getTavernSeatPrompt(hero);
+          if (tavChair) {
+            const msg = SitSystem.sitOnSeat(hero, tavChair.seat);
+            if (msg) {
+              if (window.SoundEngine) SoundEngine.playSit(true);
+              showToast(msg, '#34d399');
+            }
+            return;
+          }
+        }
+        if (window.SitSystem) {
+          const msg = SitSystem.toggleSit(hero);
+          if (msg) {
+            if (window.SoundEngine) SoundEngine.playSit(hero.isSitting);
+            showToast(msg, '#34d399');
+          }
+        }
+      }
+
+      function handleInteractKeyF() {
+        if (isAnyModalOpen()) return;
+        if (window.SoundEngine) SoundEngine.unlock();
+
+        const intRes = window.Interiors ? Interiors.triggerInteract(hero) : null;
+        if (intRes) {
+          if (intRes.type === 'campfire') {
+            hero.hp = hero.maxHp;
+            hero.mp = hero.maxMp;
+          }
+          if (window.SoundEngine) SoundEngine.playInteract(intRes.type === 'interior' ? 'chest' : intRes.type);
+          if (intRes.message) showToast(intRes.message, intRes.color ? `#${intRes.color.toString(16).padStart(6, '0')}` : '#eab308');
+          return;
+        }
+        if (isInsideBuilding()) {
+          const tavChair = window.Interiors ? Interiors.getTavernSeatPrompt(hero) : null;
+          if (tavChair && window.SitSystem) {
+            const msg = SitSystem.sitOnSeat(hero, tavChair.seat);
+            if (msg) {
+              if (window.SoundEngine) SoundEngine.playSit(true);
+              showToast(msg, '#34d399');
+            }
+          }
+          return;
+        }
+
+        const res = BazaarHD2DMap.triggerInteract(hero);
+        if (res) {
+          if (res.type === 'portal') {
+            openDungeonModal();
+          } else if (res.message) {
+            if (res.type === 'shrine' || res.type === 'campfire') {
+              hero.hp = hero.maxHp;
+              hero.mp = hero.maxMp;
+            }
+            if (window.SoundEngine) SoundEngine.playInteract(res.type);
+            spawnGroundRing(res.x, res.y, res.z, res.color || 0xfde047, 0.5, 2.4, 0.4);
+            showToast(res.message);
+          }
+        } else if (window.SitSystem) {
+          const sp = SitSystem.getSeatPrompt(hero);
+          if (sp) {
+            const msg = SitSystem.sitOnSeat(hero, sp.seat);
+            if (msg) {
+              if (window.SoundEngine) SoundEngine.playSit(true);
+              showToast(msg, '#34d399');
+            }
+          }
+        }
+      }
+
+      function updateJoystickFromTouch(clientX, clientY) {
+        const rect = joyZone.getBoundingClientRect();
+        const cx = rect.left + rect.width * 0.5;
+        const cy = rect.top + rect.height * 0.5;
+        const maxR = rect.width * 0.38;
+        let dx = clientX - cx;
+        let dy = clientY - cy;
+        const dist = Math.hypot(dx, dy);
+        if (dist > maxR && dist > 0.0001) {
+          dx = (dx / dist) * maxR;
+          dy = (dy / dist) * maxR;
+        }
+        joyKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+        const norm = Math.min(1, dist / maxR);
+        if (norm > 0.14 && dist > 0.0001) {
+          joyMoveX = (dx / dist) * norm;
+          joyMoveZ = (dy / dist) * norm;
+          joySprint = norm > 0.85;
+        } else {
+          joyMoveX = 0;
+          joyMoveZ = 0;
+          joySprint = false;
+        }
+      }
+
+      joyZone.addEventListener('touchstart', (e) => {
+        if (isAnyModalOpen()) return;
+        if (window.SoundEngine) SoundEngine.unlock();
+        const t = e.changedTouches[0];
+        if (!t) return;
+        joyTouchId = t.identifier;
+        updateJoystickFromTouch(t.clientX, t.clientY);
+        e.preventDefault();
+      }, { passive: false });
+
+      joyZone.addEventListener('touchmove', (e) => {
+        for (let i = 0; i < e.changedTouches.length; i++) {
+          const t = e.changedTouches[i];
+          if (t.identifier === joyTouchId) {
+            updateJoystickFromTouch(t.clientX, t.clientY);
+            e.preventDefault();
+            break;
+          }
+        }
+      }, { passive: false });
+
+      joyZone.addEventListener('touchend', (e) => {
+        for (let i = 0; i < e.changedTouches.length; i++) {
+          if (e.changedTouches[i].identifier === joyTouchId) {
+            resetJoystick();
+            break;
+          }
+        }
+      });
+      joyZone.addEventListener('touchcancel', resetJoystick);
+
+      document.getElementById('t-btn-q').addEventListener('touchstart', (e) => { e.preventDefault(); castSkill(0); }, { passive: false });
+      document.getElementById('t-btn-e').addEventListener('touchstart', (e) => { e.preventDefault(); castSkill(1); }, { passive: false });
+      document.getElementById('t-btn-r').addEventListener('touchstart', (e) => { e.preventDefault(); castSkill(2); }, { passive: false });
+      document.getElementById('t-btn-f').addEventListener('touchstart', (e) => { e.preventDefault(); handleInteractKeyF(); }, { passive: false });
+      document.getElementById('t-btn-dash').addEventListener('touchstart', (e) => { e.preventDefault(); performDash(joyMoveX, joyMoveZ); }, { passive: false });
+      document.getElementById('t-btn-atk').addEventListener('touchstart', (e) => { e.preventDefault(); isAttackHeld = true; performAttack(); }, { passive: false });
+      document.getElementById('t-btn-atk').addEventListener('touchend', () => { isAttackHeld = false; });
+      document.getElementById('t-btn-atk').addEventListener('touchcancel', () => { isAttackHeld = false; });
+
+      document.getElementById('slot-lmb').addEventListener('click', performAttack);
+      document.getElementById('slot-q').addEventListener('click', () => castSkill(0));
+      document.getElementById('slot-e').addEventListener('click', () => castSkill(1));
+      document.getElementById('slot-r').addEventListener('click', () => castSkill(2));
+      document.getElementById('slot-dash').addEventListener('click', () => performDash(joyMoveX, joyMoveZ));
+      document.getElementById('slot-sit').addEventListener('click', handleRelaxAction);
+
+      window.addEventListener('keydown', (e) => {
+        if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'Tab'].includes(e.code)) {
+          e.preventDefault();
+        }
+        if (e.code === 'Escape' && isAnyModalOpen()) {
+          closeAllModals();
+          return;
+        }
+        if ((e.code === 'Tab' || e.code === 'KeyK') && !e.repeat) {
+          toggleClassModal();
+          return;
+        }
+        if (e.code === 'KeyH' && !e.repeat) {
+          if (helpModalEl.classList.contains('open')) closeAllModals();
+          else openHelpModal();
+          return;
+        }
+        if (isAnyModalOpen()) return;
+
+        if (window.SoundEngine) SoundEngine.unlock();
+        keys.add(e.code);
+
+        if (e.code.startsWith('Digit') && !e.repeat) {
+          const num = parseInt(e.code.replace('Digit', ''), 10);
+          if (num >= 1 && num <= 9) {
+            selectBaseClassByIndex(num - 1);
+            return;
+          }
+        }
+
+        if (e.code === 'KeyQ' && !e.repeat) castSkill(0);
+        else if (e.code === 'KeyE' && !e.repeat) castSkill(1);
+        else if (e.code === 'KeyR' && !e.repeat) castSkill(2);
+        else if (e.code === 'KeyV') BazaarHD2DMap.cycleCameraPreset();
+        else if (e.code === 'KeyT' && !e.repeat) handleCycleTime();
+        else if (e.code === 'KeyM' && !e.repeat) handleToggleSound();
+        else if (e.code === 'KeyC') {
+          showColliders = !showColliders;
+          BazaarHD2DMap.setDebugColliders(showColliders);
+        } else if (e.code === 'KeyX' && !e.repeat) {
+          handleRelaxAction();
+        } else if (e.code === 'KeyF' && !e.repeat) {
+          handleInteractKeyF();
+        } else if (e.code === 'Space' && !e.repeat) {
+          let ix = 0, iz = 0;
+          if (keys.has('KeyW') || keys.has('ArrowUp')) iz -= 1;
+          if (keys.has('KeyS') || keys.has('ArrowDown')) iz += 1;
+          if (keys.has('KeyA') || keys.has('ArrowLeft')) ix -= 1;
+          if (keys.has('KeyD') || keys.has('ArrowRight')) ix += 1;
+          if (Math.hypot(ix, iz) < 0.1 && Math.hypot(joyMoveX, joyMoveZ) > 0.1) {
+            ix = joyMoveX;
+            iz = joyMoveZ;
+          }
+          performDash(ix, iz);
+        } else if (e.code === 'KeyJ') {
+          performAttack();
+        }
+      });
+
+      window.addEventListener('keyup', (e) => keys.delete(e.code));
+      window.addEventListener('blur', () => {
+        keys.clear();
+        isAttackHeld = false;
+        isRightMoveHeld = false;
+        resetJoystick();
+      });
+
+      canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+      canvas.addEventListener('pointermove', (e) => {
+        pointerClientX = e.clientX;
+        pointerClientY = e.clientY;
+        hasPointer = true;
+        if (isRightMoveHeld) setRightClickDestination(e.clientX, e.clientY, false);
+      });
+      canvas.addEventListener('pointerdown', (e) => {
+        if (isAnyModalOpen()) return;
+        if (window.SoundEngine) SoundEngine.unlock();
+        pointerClientX = e.clientX;
+        pointerClientY = e.clientY;
+        hasPointer = true;
+        if (e.button === 0) {
+          isAttackHeld = true;
+          performAttack();
+        } else if (e.button === 2) {
+          isRightMoveHeld = true;
+          setRightClickDestination(e.clientX, e.clientY, true);
+        }
+      });
+      window.addEventListener('pointerup', (e) => {
+        if (e.button === 0) isAttackHeld = false;
+        if (e.button === 2) isRightMoveHeld = false;
+      });
+      window.addEventListener('wheel', (e) => {
+        if (isAnyModalOpen()) return;
+        BazaarHD2DMap.adjustZoom(e.deltaY > 0 ? 0.08 : -0.08);
+      }, { passive: true });
+
+      refreshHudInfo();
+      refreshSoundBadge();
+
+      let last = performance.now();
+      let elapsed = 0;
+
+      function updateSlotCooldownUi(id, curCd, maxCd) {
+        const slot = document.getElementById(`slot-${id}`);
+        const mask = document.getElementById(`cdmask-${id}`);
+        const txt = document.getElementById(`cdtxt-${id}`);
+        if (!slot || !mask || !txt) return;
+        if (curCd > 0.02) {
+          const pct = Math.min(100, (curCd / Math.max(0.1, maxCd)) * 100);
+          mask.style.height = `${pct}%`;
+          txt.style.display = 'flex';
+          txt.textContent = curCd >= 1 ? curCd.toFixed(0) : curCd.toFixed(1);
+          slot.classList.add('on-cd');
+        } else {
+          mask.style.height = '0%';
+          txt.style.display = 'none';
+          slot.classList.remove('on-cd');
+        }
+      }
+
+      function resolveActiveCollision() {
+        if (isInsideBuilding()) {
+          Interiors.resolveCollision(hero);
+        } else {
+          BazaarHD2DMap.resolveCollision(hero);
+          if (window.SitSystem) SitSystem.resolveExtraCollision(hero);
+        }
+      }
+
+      function loop(now) {
+        const dt = Math.min(0.05, Math.max(0.001, (now - last) / 1000));
+        last = now;
+        elapsed += dt;
+
+        if (toastTimer > 0) {
+          toastTimer -= dt;
+          if (toastTimer <= 0) toastEl.style.display = 'none';
+        }
+        if (bannerTimer > 0) {
+          bannerTimer -= dt;
+          if (bannerTimer <= 0) zoneBannerEl.classList.remove('show');
+        }
+
+        const isRestingAny = hero.isSitting || hero.isSleeping;
+        const regenMul = hero.isSleeping ? 4.5 : (hero.isSitting ? 3.2 : 1.0);
+        if (hero.mp < hero.maxMp) hero.mp = Math.min(hero.maxMp, hero.mp + 5.5 * regenMul * dt);
+        if (hero.hp < hero.maxHp) hero.hp = Math.min(hero.maxHp, hero.hp + (hero.isSleeping ? 18.0 : (hero.isSitting ? 12.0 : 1.5)) * dt);
+
+        if (hero.attackCd > 0) hero.attackCd = Math.max(0, hero.attackCd - dt);
+        if (hero.attackLockTimer > 0) hero.attackLockTimer = Math.max(0, hero.attackLockTimer - dt);
+        if (hero.attackLungeTimer > 0) hero.attackLungeTimer = Math.max(0, hero.attackLungeTimer - dt);
+        if (hero.dashCd > 0) hero.dashCd = Math.max(0, hero.dashCd - dt);
+        for (let i = 0; i < 3; i++) {
+          if (hero.skillCds[i] > 0) hero.skillCds[i] = Math.max(0, hero.skillCds[i] - dt);
+        }
+
+        const hasJoyMove = Math.hypot(joyMoveX, joyMoveZ) > 0.14;
+        const isSprinting = keys.has('ShiftLeft') || keys.has('ShiftRight') || (hasJoyMove && joySprint);
+        const modalOpen = isAnyModalOpen();
+
+        if (!modalOpen) {
+          if (isAttackHeld && hero.attackCd <= 0 && hero.dashTimer <= 0) performAttack();
+
+          let ix = 0, iz = 0;
+          if (keys.has('KeyW') || keys.has('ArrowUp')) iz -= 1;
+          if (keys.has('KeyS') || keys.has('ArrowDown')) iz += 1;
+          if (keys.has('KeyA') || keys.has('ArrowLeft')) ix -= 1;
+          if (keys.has('KeyD') || keys.has('ArrowRight')) ix += 1;
+
+          const hasKeyMove = Math.hypot(ix, iz) > 0;
+          if (hasKeyMove || hasJoyMove) {
+            hero.moveTarget = null;
+            standOrWakeHero();
+          }
+
+          if (hero.dashTimer > 0) {
+            hero.dashTimer = Math.max(0, hero.dashTimer - dt);
+            const dashSpeed = 14.5;
+            hero.vx = hero.dashDirX * dashSpeed;
+            hero.vz = hero.dashDirZ * dashSpeed;
+            hero.x += hero.vx * dt;
+            hero.z += hero.vz * dt;
+            hero.walkPhase += dt * 24;
+            hero.isMoving = true;
+            resolveActiveCollision();
+          } else if (hero.isSleeping) {
+            hero.vx = 0; hero.vz = 0; hero.isMoving = false; hero.walkPhase = 0;
+          } else if (hero.isSitting) {
+            hero.vx = 0; hero.vz = 0; hero.isMoving = false; hero.walkPhase = 0;
+          } else {
+            let dirX = 0, dirZ = 0;
+            let mag = 1.0;
+            if (hasKeyMove) {
+              const len = Math.hypot(ix, iz);
+              dirX = ix / len; dirZ = iz / len;
+            } else if (hasJoyMove) {
+              const len = Math.hypot(joyMoveX, joyMoveZ);
+              dirX = joyMoveX / len; dirZ = joyMoveZ / len;
+              mag = Math.min(1.0, len);
+            } else if (hero.moveTarget) {
+              const dx = hero.moveTarget.x - hero.x;
+              const dz = hero.moveTarget.z - hero.z;
+              const dist = Math.hypot(dx, dz);
+              if (dist < 0.22) hero.moveTarget = null;
+              else { dirX = dx / dist; dirZ = dz / dist; }
+            }
+
+            const moveScale = (hero.attackLockTimer > 0 ? 0.35 : (isSprinting ? 1.45 : 1.0)) * mag;
+            const targetVx = dirX * hero.speed * moveScale + (hero.attackLungeTimer > 0 ? hero.attackDirX * 3.2 : 0);
+            const targetVz = dirZ * hero.speed * moveScale + (hero.attackLungeTimer > 0 ? hero.attackDirZ * 3.2 : 0);
+
+            const smoothRate = (dirX !== 0 || dirZ !== 0) ? 22 : 18;
+            const lerpFactor = 1 - Math.exp(-smoothRate * dt);
+            hero.vx += (targetVx - hero.vx) * lerpFactor;
+            hero.vz += (targetVz - hero.vz) * lerpFactor;
+
+            const curSpd = Math.hypot(hero.vx, hero.vz);
+            if (curSpd > 0.08) {
+              hero.x += hero.vx * dt;
+              hero.z += hero.vz * dt;
+              hero.walkPhase += dt * (curSpd * 2.45);
+              hero.isMoving = true;
+              resolveActiveCollision();
+
+              if (hero.attackLockTimer <= 0 && (dirX !== 0 || dirZ !== 0)) {
+                hero.facingX = dirX; hero.facingZ = dirZ;
+                hero.facingAngle = Math.atan2(dirX, dirZ);
+              }
+            } else {
+              hero.vx = 0; hero.vz = 0; hero.isMoving = false; hero.walkPhase = 0;
+            }
+          }
+        } else {
+          hero.isMoving = false;
+        }
+
+        if (hasPointer && !modalOpen) {
+          const aimPt = BazaarHD2DMap.screenToWorld(pointerClientX, pointerClientY, hero.y);
+          if (aimPt) {
+            aimReticle.visible = true;
+            aimReticle.position.set(aimPt.x, (isInsideBuilding() ? hero.y : aimPt.y) + 0.06, aimPt.z);
+            aimReticle.rotation.z = elapsed * 1.8;
+          }
+        } else {
+          aimReticle.visible = false;
+        }
+
+        for (let i = groundFx.length - 1; i >= 0; i--) {
+          const fx = groundFx[i];
+          fx.life -= dt;
+          if (fx.life <= 0) {
+            BazaarHD2DMap.removeEntityMesh(fx.mesh);
+            fx.mesh.geometry.dispose();
+            fx.mesh.material.dispose();
+            groundFx.splice(i, 1);
+            continue;
+          }
+          const t = 1 - fx.life / fx.maxLife;
+          fx.mesh.scale.setScalar(fx.startScale + (fx.endScale - fx.startScale) * t);
+          fx.mesh.material.opacity = (1 - t) * 0.88;
+        }
+
+        hpFillEl.style.width = `${(hero.hp / hero.maxHp) * 100}%`;
+        hpValEl.textContent = `${Math.round(hero.hp)} / ${hero.maxHp}`;
+        mpFillEl.style.width = `${(hero.mp / hero.maxMp) * 100}%`;
+        mpValEl.textContent = `${Math.round(hero.mp)} / ${hero.maxMp}`;
+
+        const dashPct = hero.dashCd <= 0 ? 100 : Math.round((1 - hero.dashCd / hero.dashMaxCd) * 100);
+        dashFillEl.style.width = `${dashPct}%`;
+        statusMiniEl.textContent = hero.isSleeping ? 'SLEEPING (+HP/MP)' : hero.isSitting ? 'RESTING (+HP/MP)' : hero.dashTimer > 0 ? 'DASHING!' : 'READY';
+        coordsEl.textContent = `${hero.x.toFixed(1)}, ${hero.z.toFixed(1)}`;
+
+        updateSlotCooldownUi('lmb', hero.attackCd, 0.32);
+        updateSlotCooldownUi('q', hero.skillCds[0], hero.skillMaxCds[0]);
+        updateSlotCooldownUi('e', hero.skillCds[1], hero.skillMaxCds[1]);
+        updateSlotCooldownUi('r', hero.skillCds[2], hero.skillMaxCds[2]);
+        updateSlotCooldownUi('dash', hero.dashCd, hero.dashMaxCd);
+        document.getElementById('slot-sit').classList.toggle('active-glow', isRestingAny);
+
+        const curZone = isInsideBuilding()
+          ? Interiors.getZoneName()
+          : BazaarHD2DMap.getZoneName(hero.x, hero.z);
+        zoneNameEl.textContent = curZone;
+        triggerZoneBanner(curZone);
+
+        const inter = (window.Interiors && Interiors.getInteractableState(hero))
+          || (window.Interiors && Interiors.getTavernSeatPrompt(hero))
+          || (!isInsideBuilding() ? BazaarHD2DMap.getInteractableState(hero) : null)
+          || (!isInsideBuilding() && window.SitSystem ? SitSystem.getSeatPrompt(hero) : null);
+        if (inter && !modalOpen) {
+          interactPromptEl.style.display = 'block';
+          interactPromptEl.style.borderColor = inter.accent;
+          interactTagEl.style.color = inter.accent;
+          interactTagEl.textContent = inter.tag;
+          interactLabelEl.textContent = inter.label;
+        } else {
+          interactPromptEl.style.display = 'none';
+        }
+
+        ChibiCharacter.updateCharacterMesh(chibiMesh, hero, elapsed, dt);
+        if (window.SitSystem) SitSystem.update(dt, elapsed, hero, chibiMesh);
+        if (window.SpriteSheetOverride) SpriteSheetOverride.update(dt, elapsed, hero, chibiMesh);
+        if (window.CityDetails) CityDetails.update(dt, elapsed);
+        if (window.Interiors) Interiors.update(dt, elapsed, hero, chibiMesh);
+
+        const mmData = BazaarHD2DMap.getMinimapData ? BazaarHD2DMap.getMinimapData() : { timeId: 'day' };
+        if (window.LivingWorld) LivingWorld.update(dt, elapsed, hero, mmData.timeId);
+        BazaarHD2DMap.update(dt, elapsed, hero);
+        if (window.HD2DAtmosphere) HD2DAtmosphere.update(dt, elapsed, hero, mmData.timeId);
+        if (window.HD2DTrees) HD2DTrees.update(dt, elapsed, hero);
+        if (window.HD2DWater) HD2DWater.update(dt, elapsed, hero, mmData.timeId);
+        if (window.SoundEngine) {
+          SoundEngine.tickMovement(dt, hero, isSprinting);
+          SoundEngine.updateAmbient(dt, hero, mmData.timeId);
+        }
+        drawMinimap();
+
+        requestAnimationFrame(loop);
+      }
+
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>
