@@ -569,9 +569,47 @@
     }
     body.touch-mode #touch-joystick-zone {
       display: block;
+      width: 96px;
+      height: 96px;
+      left: 14px;
+      bottom: 16px;
+      opacity: 0.72;
+    }
+    body.touch-mode #touch-joystick-knob {
+      width: 38px;
+      height: 38px;
+      margin-left: -19px;
+      margin-top: -19px;
     }
     body.touch-mode #touch-action-pad {
       display: flex;
+      right: 14px;
+      bottom: 16px;
+      gap: 6px;
+      opacity: 0.78;
+    }
+    body.touch-mode .touch-row {
+      gap: 6px;
+    }
+    body.touch-mode .t-pad-btn {
+      min-width: 40px;
+      height: 40px;
+      padding: 0 8px;
+      font-size: 11px;
+      border-radius: 10px;
+    }
+    body.touch-mode .t-pad-btn.atk-main {
+      width: 54px;
+      height: 54px;
+      font-size: 12px;
+    }
+    /* ซ่อนแถบสกิล PC บนมือถือ + ย้ายป้ายกด [F] ลงมาขอบล่าง */
+    body.touch-mode .action-dock {
+      display: none;
+    }
+    body.touch-mode #interact-prompt {
+      bottom: 16px;
+      padding: 5px 12px;
     }
     body.touch-mode .dof-top,
     body.touch-mode .dof-bottom,
@@ -579,114 +617,81 @@
       display: none;
     }
 
-    .touch-row {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-    .t-pad-btn {
-      min-width: 48px;
-      height: 48px;
-      padding: 0 10px;
-      border-radius: 12px;
-      background: linear-gradient(180deg, rgba(38, 26, 17, 0.92), rgba(14, 10, 6, 0.95));
-      border: 2px solid #9a6728;
-      color: #fde68a;
-      font-size: 12px;
-      font-weight: 800;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      box-shadow: 0 6px 14px rgba(0, 0, 0, 0.7);
-      cursor: pointer;
-      touch-action: none;
-    }
-    .t-pad-btn:active {
-      transform: scale(0.94);
-      border-color: #fde047;
-    }
-    .t-pad-btn.atk-main {
-      width: 64px;
-      height: 64px;
-      border-radius: 50%;
-      background: linear-gradient(180deg, #b45309, #6b2908);
-      border-color: #fde047;
-      color: #fffbeb;
-      font-size: 13px;
-    }
-    .t-pad-btn.act-f {
-      background: linear-gradient(180deg, #1d4ed8, #1e3a8a);
-      border-color: #93c5fd;
-      color: #eff6ff;
-    }
-
-    @media (max-width: 768px) {
+    @media (max-width: 920px), (max-height: 520px) {
       .dof-top, .dof-bottom, .vignette-layer { display: none; }
       .unit-frame {
-        top: 10px;
-        left: 10px;
+        top: 8px;
+        left: 8px;
         min-width: 0;
-        padding: 7px 10px 7px 7px;
-        gap: 8px;
+        padding: 5px 8px 5px 5px;
+        gap: 6px;
       }
       .portrait-wrap {
-        width: 48px;
-        height: 48px;
+        width: 36px;
+        height: 36px;
+      }
+      .lv-badge {
+        font-size: 8px;
+        padding: 0 3px;
       }
       .vitals-col {
-        min-width: 145px;
+        min-width: 118px;
+        gap: 2px;
+      }
+      #hud-class-title { font-size: 10px; }
+      #hud-tier-tag { font-size: 8px; padding: 0 4px; }
+      .bar-lbl { width: 16px; font-size: 8px; }
+      .bar-track { height: 7px; }
+      .bar-track.thin { height: 4px; }
+      .bar-val { font-size: 7px; }
+
+      .util-strip {
+        top: 56px;
+        left: 8px;
         gap: 3px;
       }
-      #hud-class-title { font-size: 11px; }
-      .bar-track { height: 9px; }
-      .util-strip {
-        top: 68px;
-        left: 10px;
-        gap: 4px;
-      }
       .u-btn {
-        padding: 3px 6px;
-        font-size: 10px;
+        padding: 2px 5px;
+        font-size: 9px;
       }
       .coord-pill { display: none; }
+
       .zone-badge {
-        top: 10px;
-        right: 10px;
-        padding: 6px 10px;
+        top: 8px;
+        right: 8px;
+        padding: 4px 8px;
       }
-      .zone-name { font-size: 11px; }
-      .time-pill { font-size: 10px; }
-      .banner-title { font-size: 18px; }
-      .banner-line { width: 220px; }
+      .zone-label { display: none; }
+      .zone-name { font-size: 10px; }
+      .time-pill { font-size: 9px; margin-top: 1px; }
+
+      /* ย้ายมินิแมพขึ้นมุมขวาบนใต้ชื่อโซน เพื่อไม่ให้ชนปุ่มโจมตี */
       .minimap-wrap {
-        width: 84px;
-        height: 84px;
-        right: 12px;
-        bottom: 12px;
+        width: 64px;
+        height: 64px;
+        top: 52px;
+        right: 8px;
+        bottom: auto;
       }
       #minimap-canvas {
-        width: 76px;
-        height: 76px;
+        width: 58px;
+        height: 58px;
       }
       .minimap-time-icon {
-        width: 24px;
-        height: 24px;
+        width: 20px;
+        height: 20px;
+        font-size: 10px;
+        top: -4px;
+        right: -4px;
+      }
+
+      .banner-title { font-size: 16px; }
+      .banner-line { width: 180px; }
+      #toast-box {
         font-size: 11px;
+        padding: 6px 12px;
+        max-width: 82vw;
       }
-      .action-dock {
-        bottom: 156px;
-        padding: 6px 8px;
-        max-width: calc(100vw - 24px);
-      }
-      .hotbar-row { gap: 4px; }
-      .hotbar-sep { height: 34px; margin: 0 1px; }
-      .skill-slot {
-        width: 42px;
-        height: 42px;
-      }
-      .slot-icon { font-size: 15px; }
-      .slot-name { font-size: 8px; max-width: 38px; }
-      #interact-prompt { bottom: 226px; }
       .sheet-body { grid-template-columns: 1fr; }
     }
 
