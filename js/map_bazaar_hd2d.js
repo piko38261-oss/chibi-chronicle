@@ -1,10 +1,11 @@
 /**
  * =========================================================================
- * MODULE: LIVING HD-2D GOLDEN BAZAAR (V2.1 — GRAND OCTOPATH TOWN OVERHAUL)
+ * MODULE: LIVING HD-2D GOLDEN BAZAAR (V2.2 — MOBILE PERFORMANCE OPTIMIZED)
  * - ขยายพื้นที่เมืองฝั่งซ้าย-ขวา (BOUNDS ±33.5) พร้อมจัดผังและกรอบชนใหม่ไม่ทับซ้อน
  * - อัปเกรดอาคารเป็นบ้านไม้โครงปูนหลังคากระเบื้อง + หน้าต่างเรืองแสงอุ่น
  * - อัปเกรดหลังคาโรงเตี๊ยมเป็นทรงจั่วสองด้าน + หน้าต่างห้องใต้หลังคา (Dormer)
  * - อัปเกรดธงพิธีสีแดงขลิบทอง + ต้นไม้ใบส้ม-แดง (Autumn) + สนไซเปรส + กระถางคบเพลิง
+ * - เพิ่มโหมดประหยัดทรัพยากรบนมือถืออัตโนมัติ (ลด pixelRatio, ปิดเงา, ลดพาร์ติเคิล)
  * - เชื่อมต่อ js/biome_forest.js ไร้รอยต่อ, Day/Dusk/Night [T], โต้ตอบ [F]
  * =========================================================================
  */
@@ -95,6 +96,7 @@ window.BazaarHD2DMap = (() => {
 
   let colliders = [];
   let scene, camera, renderer;
+  let isMobilePerf = false;
   let hemiLight = null, sunLight = null, fillLight = null, heroLight = null;
   let timeIdx = 0;
   let curBgCol, curHemiSky, curHemiGnd, curSunCol, curFillCol, curBeamCol;
@@ -104,9 +106,9 @@ window.BazaarHD2DMap = (() => {
   let flickeringLights = [], flickeringHalos = [], bannerMeshes = [];
   let lightBeams = [], npcList = [], chestList = [], managedMaterials = [];
   let oasisWaterMesh = null, saveBookMesh = null;
-  let dustPoints = null, dustVel = [];
+  let dustPoints = null, dustVel = [], activeDustCount = 240;
   let smokePoints = null, smokeVel = [];
-  let fireflyPoints = null, fireflyVel = [];
+  let fireflyPoints = null, fireflyVel = [], activeFireflyCount = 70;
   let debugGroup = null, heroMesh = null, heroFrames = [];
 
   let dungeonGateFx = {
@@ -123,6 +125,13 @@ window.BazaarHD2DMap = (() => {
   const upVec = new THREE.Vector3(0, 1, 0);
   const groundPlane = new THREE.Plane(upVec, 0);
   const hitPoint = new THREE.Vector3();
+
+  function detectMobilePerf() {
+    const coarse = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+    const hasTouch = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
+    const narrow = window.innerWidth <= 768;
+    return Boolean((coarse && (hasTouch || narrow)) || (hasTouch && narrow));
+  }
 
   // -----------------------------------------------------------------------
   // 1. ตัวช่วยสร้าง Pixel Art Textures & เชื่อมต่อ AssetLoader
@@ -550,8 +559,8 @@ window.BazaarHD2DMap = (() => {
       new THREE.PlaneGeometry(w, h),
       new THREE.MeshStandardMaterial({ map: tex, alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.85, metalness: 0.05 })
     );
-    mesh.castShadow = true;
-    mesh.receiveShadow = true;
+    mesh.castShadow = !isMobilePerf;
+    mesh.receiveShadow = !isMobilePerf;
     mesh.customDepthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: tex, alphaTest: 0.5 });
     return mesh;
   }
@@ -559,8 +568,8 @@ window.BazaarHD2DMap = (() => {
   function addBox(parent, w, h, d, x, y, z, mat, cast = true, receive = true) {
     const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
     m.position.set(x, y, z);
-    m.castShadow = cast;
-    m.receiveShadow = receive;
+    m.castShadow = cast && !isMobilePerf;
+    m.receiveShadow = receive && !isMobilePerf;
     parent.add(m);
     return m;
   }
@@ -624,7 +633,7 @@ window.BazaarHD2DMap = (() => {
     roof.rotation.y = Math.PI * 0.25;
     roof.scale.set(1.12, 1.0, 0.85);
     roof.position.set(0, 5.7, 0);
-    roof.castShadow = true;
+    roof.castShadow = !isMobilePerf;
     g.add(roof);
 
     addBox(g, 0.75, 2.2, 0.75, 1.8, 6.0, -0.6, trimMat);
@@ -647,7 +656,7 @@ window.BazaarHD2DMap = (() => {
 
     const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.38, 2.8, 6), woodMat);
     trunk.position.y = 1.4;
-    trunk.castShadow = true;
+    trunk.castShadow = !isMobilePerf;
     g.add(trunk);
 
     const leafGeo = new THREE.PlaneGeometry(2.7, 2.35);
@@ -657,7 +666,7 @@ window.BazaarHD2DMap = (() => {
       const card = new THREE.Mesh(leafGeo, autumnMat);
       card.position.set(lx, ly, lz);
       card.rotation.set(-0.2, ry, 0);
-      card.castShadow = true;
+      card.castShadow = !isMobilePerf;
       g.add(card);
     });
     parent.add(g);
@@ -671,9 +680,9 @@ window.BazaarHD2DMap = (() => {
     const leafMat = new THREE.MeshStandardMaterial({ color: 0x1e4424, roughness: 0.92 });
     const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.22, 1.2, 6), woodMat);
     trunk.position.y = 0.6;
-    const c1 = new THREE.Mesh(new THREE.ConeGeometry(0.95, 2.6, 7), leafMat); c1.position.y = 2.0; c1.castShadow = true;
-    const c2 = new THREE.Mesh(new THREE.ConeGeometry(0.74, 2.2, 7), leafMat); c2.position.y = 3.2; c2.castShadow = true;
-    const c3 = new THREE.Mesh(new THREE.ConeGeometry(0.48, 1.6, 7), leafMat); c3.position.y = 4.2; c3.castShadow = true;
+    const c1 = new THREE.Mesh(new THREE.ConeGeometry(0.95, 2.6, 7), leafMat); c1.position.y = 2.0; c1.castShadow = !isMobilePerf;
+    const c2 = new THREE.Mesh(new THREE.ConeGeometry(0.74, 2.2, 7), leafMat); c2.position.y = 3.2; c2.castShadow = !isMobilePerf;
+    const c3 = new THREE.Mesh(new THREE.ConeGeometry(0.48, 1.6, 7), leafMat); c3.position.y = 4.2; c3.castShadow = !isMobilePerf;
     g.add(trunk, c1, c2, c3);
     parent.add(g);
   }
@@ -681,7 +690,7 @@ window.BazaarHD2DMap = (() => {
   /** กระถางคบเพลิงหินเตี้ยสไตล์ Octopath */
   function addLowBrazier(parent, x, baseY, z, trimMat, darkMat, tex) {
     const ped = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.42, 0.85, 6), trimMat);
-    ped.position.set(x, baseY + 0.42, z); ped.castShadow = true;
+    ped.position.set(x, baseY + 0.42, z); ped.castShadow = !isMobilePerf;
     const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.48, 0.28, 0.32, 6), darkMat);
     bowl.position.set(x, baseY + 0.96, z);
     parent.add(ped, bowl);
@@ -713,16 +722,16 @@ window.BazaarHD2DMap = (() => {
     addBox(parent, 3.6, 0.16, 2.0, x, baseY + 0.56, z, darkWood);
     [[-1.1, -1.0], [1.1, -1.0], [-1.1, 1.0], [1.1, 1.0]].forEach(([ox, oz]) => {
       const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 0.16, 10), darkWood);
-      wheel.rotation.x = Math.PI * 0.5; wheel.position.set(x + ox, baseY + 0.55, z + oz); wheel.castShadow = true;
+      wheel.rotation.x = Math.PI * 0.5; wheel.position.set(x + ox, baseY + 0.55, z + oz); wheel.castShadow = !isMobilePerf;
       parent.add(wheel);
     });
     const hood = new THREE.Mesh(new THREE.CylinderGeometry(1.08, 1.08, 3.2, 10, 1, true, 0, Math.PI), clothMat);
-    hood.rotation.z = Math.PI * 0.5; hood.position.set(x, baseY + 1.32, z); hood.castShadow = true;
+    hood.rotation.z = Math.PI * 0.5; hood.position.set(x, baseY + 1.32, z); hood.castShadow = !isMobilePerf;
     parent.add(hood);
 
     addBox(parent, 0.75, 0.65, 0.75, x + 2.0, baseY + 0.32, z + 0.5, woodMat);
     const jar = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.38, 0.92, 8), new THREE.MeshStandardMaterial({ color: 0x9a3412, roughness: 0.68 }));
-    jar.position.set(x - 1.95, baseY + 0.46, z + 0.65); jar.castShadow = true;
+    jar.position.set(x - 1.95, baseY + 0.46, z + 0.65); jar.castShadow = !isMobilePerf;
     parent.add(jar);
     addLantern(parent, x + 1.65, baseY + 1.65, z + 1.05, tex, { withLight: false, haloSize: 1.9 });
   }
@@ -759,7 +768,7 @@ window.BazaarHD2DMap = (() => {
     const barrelMat = new THREE.MeshStandardMaterial({ color: 0x5c381c, roughness: 0.9 });
     [[x - 2.2, z - 1.5], [x - 1.4, z - 1.9]].forEach(([bx, bz]) => {
       const brl = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.38, 0.88, 8), barrelMat);
-      brl.position.set(bx, baseY + 0.44, bz); brl.castShadow = true;
+      brl.position.set(bx, baseY + 0.44, bz); brl.castShadow = !isMobilePerf;
       parent.add(brl);
     });
     addLantern(parent, x - 1.65, baseY + 1.1, z, tex, { withLight: true, colorHex: 0xff7b29, intensity: 2.5, distance: 17, haloSize: 2.7 });
@@ -776,18 +785,18 @@ window.BazaarHD2DMap = (() => {
     addBox(parent, 2.1, 0.12, 0.12, x, baseY + 1.55, z, woodMat);
 
     const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.42, 0.52, 8), new THREE.MeshStandardMaterial({ color: 0x27272a, roughness: 0.5, metalness: 0.7 }));
-    pot.position.set(x, baseY + 0.95, z); pot.castShadow = true;
+    pot.position.set(x, baseY + 0.95, z); pot.castShadow = !isMobilePerf;
     parent.add(pot);
 
     addBox(parent, 0.65, 0.42, 0.65, x, baseY + 0.22, z, new THREE.MeshBasicMaterial({ color: 0xff7b1c }), false, false);
     addBox(parent, 0.38, 0.62, 0.38, x, baseY + 0.36, z, new THREE.MeshBasicMaterial({ color: 0xfef08a }), false, false);
 
     const log1 = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 2.0, 7), woodMat);
-    log1.rotation.z = Math.PI * 0.5; log1.rotation.y = 0.25; log1.position.set(x - 0.4, baseY + 0.24, z + 1.95); log1.castShadow = true;
+    log1.rotation.z = Math.PI * 0.5; log1.rotation.y = 0.25; log1.position.set(x - 0.4, baseY + 0.24, z + 1.95); log1.castShadow = !isMobilePerf;
     parent.add(log1);
 
     const log2 = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 1.8, 7), woodMat);
-    log2.rotation.x = Math.PI * 0.5; log2.rotation.z = 0.3; log2.position.set(x - 2.1, baseY + 0.24, z - 0.3); log2.castShadow = true;
+    log2.rotation.x = Math.PI * 0.5; log2.rotation.z = 0.3; log2.position.set(x - 2.1, baseY + 0.24, z - 0.3); log2.castShadow = !isMobilePerf;
     parent.add(log2);
 
     addLantern(parent, x, baseY + 0.75, z, tex, { withLight: true, colorHex: 0xff8c2b, intensity: 2.6, distance: 18, haloSize: 2.8 });
@@ -796,10 +805,10 @@ window.BazaarHD2DMap = (() => {
   function buildOasisBridge(parent, woodPlankMat, woodDarkMat, tex) {
     addBox(parent, 4.4, 0.22, 5.2, 0, 0.24, 19.3, woodPlankMat);
     const rampN = new THREE.Mesh(new THREE.BoxGeometry(4.4, 0.18, 1.25), woodPlankMat);
-    rampN.position.set(0, 0.14, 16.25); rampN.rotation.x = -0.26; rampN.receiveShadow = true;
+    rampN.position.set(0, 0.14, 16.25); rampN.rotation.x = -0.26; rampN.receiveShadow = !isMobilePerf;
     parent.add(rampN);
     const rampS = new THREE.Mesh(new THREE.BoxGeometry(4.4, 0.18, 1.25), woodPlankMat);
-    rampS.position.set(0, 0.14, 22.35); rampS.rotation.x = 0.26; rampS.receiveShadow = true;
+    rampS.position.set(0, 0.14, 22.35); rampS.rotation.x = 0.26; rampS.receiveShadow = !isMobilePerf;
     parent.add(rampS);
 
     [-2.15, 2.15].forEach((rx) => {
@@ -841,7 +850,7 @@ window.BazaarHD2DMap = (() => {
     addBox(parent, 0.55 * scale, 1.6 * scale, 0.55 * scale, x, baseY + 0.8 * scale, z, trunkMat);
     for (let tier = 0; tier < 3; tier++) {
       const cone = new THREE.Mesh(new THREE.ConeGeometry((1.65 - tier * 0.38) * scale, (1.55 - tier * 0.15) * scale, 6), tier % 2 === 0 ? leafDark : leafMid);
-      cone.position.set(x, baseY + (2.0 + tier * 1.05) * scale, z); cone.castShadow = true;
+      cone.position.set(x, baseY + (2.0 + tier * 1.05) * scale, z); cone.castShadow = !isMobilePerf;
       parent.add(cone);
     }
   }
@@ -921,7 +930,7 @@ window.BazaarHD2DMap = (() => {
     bannerGeo.translate(0, -1.22, 0);
     const banner = new THREE.Mesh(bannerGeo, bannerMat);
     banner.position.set(x, baseY + 4.3, z + 0.14);
-    banner.castShadow = true;
+    banner.castShadow = !isMobilePerf;
     parent.add(banner);
     bannerMeshes.push({ mesh: banner, phase: x * 0.7 + z * 0.3 });
   }
@@ -1031,7 +1040,7 @@ window.BazaarHD2DMap = (() => {
     portalLight.position.set(0, portalY + 0.3, gateZ + 2.8);
     parent.add(portalLight);
 
-    const sparkCount = 48;
+    const sparkCount = isMobilePerf ? 18 : 48;
     const sparkPos = new Float32Array(sparkCount * 3);
     const sparkData = [];
     for (let i = 0; i < sparkCount; i++) {
@@ -1068,7 +1077,7 @@ window.BazaarHD2DMap = (() => {
       const ang = (a / 6) * Math.PI * 2;
       const frond = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.16, 0.56), a % 2 === 0 ? leafMat : leafHi);
       frond.position.set(topX + Math.cos(ang) * 1.15, topY - 0.12, z + Math.sin(ang) * 1.15);
-      frond.rotation.y = -ang; frond.rotation.z = -0.25; frond.castShadow = true;
+      frond.rotation.y = -ang; frond.rotation.z = -0.25; frond.castShadow = !isMobilePerf;
       parent.add(frond);
     }
   }
@@ -1095,7 +1104,7 @@ window.BazaarHD2DMap = (() => {
     const px = 1.25, pz = 1.2, h = 2.8;
     [[-px, -pz], [px, -pz], [-px, pz], [px, pz]].forEach(([ox, oz]) => addBox(parent, 0.16, h, 0.16, x + ox, baseY + h * 0.5, z + oz, darkWood));
     const roof = new THREE.Mesh(new THREE.BoxGeometry(2.9, 0.12, 2.85), awningMat);
-    roof.position.set(x, baseY + h + 0.05, z); roof.rotation.x = 0.14; roof.castShadow = true; roof.receiveShadow = true;
+    roof.position.set(x, baseY + h + 0.05, z); roof.rotation.x = 0.14; roof.castShadow = !isMobilePerf; roof.receiveShadow = !isMobilePerf;
     parent.add(roof);
     addBox(parent, 2.4, 0.92, 2.2, x, baseY + 0.46, z, woodMat);
 
@@ -1108,7 +1117,7 @@ window.BazaarHD2DMap = (() => {
         parent.add(p1);
       }
       const jar = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.36, 0.9, 8), new THREE.MeshStandardMaterial({ color: 0xb88446, roughness: 0.55, metalness: 0.35 }));
-      jar.position.set(x - 1.45, baseY + 0.45, z + 0.55); jar.castShadow = true;
+      jar.position.set(x - 1.45, baseY + 0.45, z + 0.55); jar.castShadow = !isMobilePerf;
       parent.add(jar);
     } else {
       [0xd97706, 0xdc2626, 0x84cc16, 0xf59e0b].forEach((col, i) => {
@@ -1159,11 +1168,11 @@ window.BazaarHD2DMap = (() => {
     // --- โซน 1: ลานโอเอซิสทิศใต้ (ขยายกว้าง 76m) ---
     addBox(world, 76, 1.0, 14.6, 0, -0.5, 19.9, floorSouthMat, false, true);
     const grassL = new THREE.Mesh(new THREE.PlaneGeometry(21, 13), grassMat);
-    grassL.rotation.x = -Math.PI * 0.5; grassL.position.set(-21.5, 0.03, 19.5); grassL.receiveShadow = true;
+    grassL.rotation.x = -Math.PI * 0.5; grassL.position.set(-21.5, 0.03, 19.5); grassL.receiveShadow = !isMobilePerf;
     world.add(grassL);
 
     const sandR = new THREE.Mesh(new THREE.PlaneGeometry(21, 13), sandMat);
-    sandR.rotation.x = -Math.PI * 0.5; sandR.position.set(21.5, 0.03, 19.5); sandR.receiveShadow = true;
+    sandR.rotation.x = -Math.PI * 0.5; sandR.position.set(21.5, 0.03, 19.5); sandR.receiveShadow = !isMobilePerf;
     world.add(sandR);
 
     addGroundAoStrip(world, 0, 0, 13.1, 74, 1.1, aoMat, 0);
@@ -1209,7 +1218,7 @@ window.BazaarHD2DMap = (() => {
     addGroundSunlightPatch(world, 3.8,  1.6, -5.8, 12, 8, tex.sunStripTex, -0.24);
 
     const mosaicMesh = new THREE.Mesh(new THREE.PlaneGeometry(8.6, 5.6), mosaicMat);
-    mosaicMesh.rotation.x = -Math.PI * 0.5; mosaicMesh.position.set(0, 1.64, 0.8); mosaicMesh.receiveShadow = true;
+    mosaicMesh.rotation.x = -Math.PI * 0.5; mosaicMesh.position.set(0, 1.64, 0.8); mosaicMesh.receiveShadow = !isMobilePerf;
     world.add(mosaicMesh);
 
     buildStringLightArch(world, -9.2, 9.2, 1.6, 4.8, tex);
@@ -1288,22 +1297,22 @@ window.BazaarHD2DMap = (() => {
     gableGeo.translate(0, 0, -7.1);
     const gableBody = new THREE.Mesh(gableGeo, timberWallWide);
     gableBody.position.set(-30.8, roofBaseY, -2.5);
-    gableBody.castShadow = true;
-    gableBody.receiveShadow = true;
+    gableBody.castShadow = !isMobilePerf;
+    gableBody.receiveShadow = !isMobilePerf;
     world.add(gableBody);
 
     const roofEast = new THREE.Mesh(new THREE.BoxGeometry(slopeLen, 0.24, 15.0), slateRoofMat);
     roofEast.position.set(-30.8 + halfSpan * 0.5, roofBaseY + roofRise * 0.5, -2.5);
     roofEast.rotation.z = -slopeAng;
-    roofEast.castShadow = true;
-    roofEast.receiveShadow = true;
+    roofEast.castShadow = !isMobilePerf;
+    roofEast.receiveShadow = !isMobilePerf;
     world.add(roofEast);
 
     const roofWest = new THREE.Mesh(new THREE.BoxGeometry(slopeLen, 0.24, 15.0), slateRoofMat);
     roofWest.position.set(-30.8 - halfSpan * 0.5, roofBaseY + roofRise * 0.5, -2.5);
     roofWest.rotation.z = slopeAng;
-    roofWest.castShadow = true;
-    roofWest.receiveShadow = true;
+    roofWest.castShadow = !isMobilePerf;
+    roofWest.receiveShadow = !isMobilePerf;
     world.add(roofWest);
 
     addBox(world, 0.42, 0.42, 15.2, -30.8, roofBaseY + roofRise + 0.08, -2.5, woodDarkMat);
@@ -1361,7 +1370,7 @@ window.BazaarHD2DMap = (() => {
     for (let r = 0; r < 8; r++) addBox(world, 0.10, 0.09, 0.78, 24.4, eastY + 0.55 + r * 0.58, 3.95, woodDarkMat);
 
     const pagodaRoof = new THREE.Mesh(new THREE.ConeGeometry(7.2, 2.5, 4), slateRoofMat);
-    pagodaRoof.rotation.y = Math.PI * 0.25; pagodaRoof.position.set(30.6, eastY + 6.1, -2.0); pagodaRoof.castShadow = true;
+    pagodaRoof.rotation.y = Math.PI * 0.25; pagodaRoof.position.set(30.6, eastY + 6.1, -2.0); pagodaRoof.castShadow = !isMobilePerf;
     world.add(pagodaRoof);
 
     addBox(world, 6.6, 3.8, 9.6, 31.4, eastY + 6.9, -3.5, timberWallSmall);
@@ -1465,19 +1474,21 @@ window.BazaarHD2DMap = (() => {
         }
       }
     });
-    [[-1.8, -4.0], [2.4, 1.5], [-4.5, -21.5], [-11.5, 18.5]].forEach(([rx, rz]) => {
-      const mat = new THREE.MeshBasicMaterial({ map: rayTex, color: 0xffd478, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
-      const beam = new THREE.Mesh(new THREE.PlaneGeometry(7.0, 12.0), mat);
-      beam.position.set(rx, 6.4, rz); beam.rotation.z = -0.22;
-      world.add(beam);
-      lightBeams.push({ mat, baseOpacity: 0.85 });
-    });
+    if (!isMobilePerf) {
+      [[-1.8, -4.0], [2.4, 1.5], [-4.5, -21.5], [-11.5, 18.5]].forEach(([rx, rz]) => {
+        const mat = new THREE.MeshBasicMaterial({ map: rayTex, color: 0xffd478, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+        const beam = new THREE.Mesh(new THREE.PlaneGeometry(7.0, 12.0), mat);
+        beam.position.set(rx, 6.4, rz); beam.rotation.z = -0.22;
+        world.add(beam);
+        lightBeams.push({ mat, baseOpacity: 0.85 });
+      });
+    }
 
-    const smokeCount = 44;
+    const smokeCount = isMobilePerf ? 18 : 44;
     const smokePos = new Float32Array(smokeCount * 3);
     smokeVel = [];
     for (let i = 0; i < smokeCount; i++) {
-      const isForge = i < 24;
+      const isForge = i < Math.floor(smokeCount * 0.55);
       const sx = isForge ? 25.15 : campfirePos.x, sy = isForge ? 8.5 : 0.8, sz = isForge ? -5.5 : campfirePos.z;
       smokePos[i * 3] = sx + (Math.random() - 0.5) * 0.8;
       smokePos[i * 3 + 1] = sy + Math.random() * 4.5;
@@ -1495,6 +1506,7 @@ window.BazaarHD2DMap = (() => {
     scene.add(smokePoints);
 
     const dustCount = 240;
+    activeDustCount = isMobilePerf ? 65 : dustCount;
     const dustPositions = new Float32Array(dustCount * 3);
     dustVel = [];
     for (let i = 0; i < dustCount; i++) {
@@ -1505,6 +1517,7 @@ window.BazaarHD2DMap = (() => {
     }
     const dustGeo = new THREE.BufferGeometry();
     dustGeo.setAttribute('position', new THREE.BufferAttribute(dustPositions, 3));
+    dustGeo.setDrawRange(0, activeDustCount);
     const dustTex = makePixelTex(16, 16, (g) => {
       const gr = g.createRadialGradient(8, 8, 1, 8, 8, 8);
       gr.addColorStop(0, 'rgba(255,235,175,0.9)'); gr.addColorStop(0.5, 'rgba(255,185,85,0.35)'); gr.addColorStop(1, 'rgba(255,170,70,0)');
@@ -1514,6 +1527,7 @@ window.BazaarHD2DMap = (() => {
     scene.add(dustPoints);
 
     const ffCount = 70;
+    activeFireflyCount = isMobilePerf ? 20 : ffCount;
     const ffPos = new Float32Array(ffCount * 3);
     fireflyVel = [];
     for (let i = 0; i < ffCount; i++) {
@@ -1523,6 +1537,7 @@ window.BazaarHD2DMap = (() => {
     }
     const ffGeo = new THREE.BufferGeometry();
     ffGeo.setAttribute('position', new THREE.BufferAttribute(ffPos, 3));
+    ffGeo.setDrawRange(0, activeFireflyCount);
     const ffTex = makePixelTex(16, 16, (g) => {
       const gr = g.createRadialGradient(8, 8, 1, 8, 8, 8);
       gr.addColorStop(0, 'rgba(255,255,210,1)'); gr.addColorStop(0.4, 'rgba(125,211,252,0.7)'); gr.addColorStop(1, 'rgba(56,189,248,0)');
@@ -1736,6 +1751,7 @@ window.BazaarHD2DMap = (() => {
   function init(canvas) {
     colliders = BASE_COLLIDERS.map((b) => Object.assign({}, b));
     BOUNDS.maxZ = window.BiomeForest ? window.BiomeForest.EXTENDED_MAX_Z : 25.5;
+    isMobilePerf = detectMobilePerf();
 
     flickeringLights = []; flickeringHalos = []; bannerMeshes = [];
     lightBeams = []; npcList = []; chestList = []; managedMaterials = [];
@@ -1753,11 +1769,16 @@ window.BazaarHD2DMap = (() => {
     scene.background = new THREE.Color(tp.bg);
     scene.fog = new THREE.FogExp2(tp.bg, tp.fogDensity);
 
-    camera = new THREE.PerspectiveCamera(CAMERA_PRESETS[0].fov, window.innerWidth / window.innerHeight, 0.5, 160);
-    renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    camera = new THREE.PerspectiveCamera(
+      CAMERA_PRESETS[0].fov,
+      window.innerWidth / window.innerHeight,
+      0.5,
+      isMobilePerf ? 115 : 160
+    );
+    renderer = new THREE.WebGLRenderer({ canvas, antialias: !isMobilePerf, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(isMobilePerf ? Math.min(window.devicePixelRatio || 1, 1.0) : Math.min(window.devicePixelRatio || 1, 2));
     renderer.setSize(window.innerWidth, window.innerHeight);
-    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.enabled = !isMobilePerf;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = tp.exposure;
@@ -1772,9 +1793,9 @@ window.BazaarHD2DMap = (() => {
 
     sunLight = new THREE.DirectionalLight(tp.sunCol, tp.sunInt);
     sunLight.position.set(15, 22, -8);
-    sunLight.castShadow = true;
-    sunLight.shadow.mapSize.width = 2048;
-    sunLight.shadow.mapSize.height = 2048;
+    sunLight.castShadow = !isMobilePerf;
+    sunLight.shadow.mapSize.width = isMobilePerf ? 1024 : 2048;
+    sunLight.shadow.mapSize.height = isMobilePerf ? 1024 : 2048;
     sunLight.shadow.camera.left = -16; sunLight.shadow.camera.right = 16;
     sunLight.shadow.camera.top = 16;   sunLight.shadow.camera.bottom = -16;
     sunLight.shadow.camera.near = 2;   sunLight.shadow.camera.far = 68;
@@ -1845,7 +1866,7 @@ window.BazaarHD2DMap = (() => {
 
     if (hero) {
       if (heroLight) { heroLight.position.set(hero.x, hero.y + 1.6, hero.z + 0.65); heroLight.intensity = 0.85 * curLampScale; }
-      if (sunLight) {
+      if (!isMobilePerf && sunLight && sunLight.castShadow) {
         sunLight.target.position.set(hero.x, hero.y, hero.z);
         sunLight.position.set(hero.x + 15, hero.y + 22, hero.z - 8);
         sunLight.target.updateMatrixWorld();
@@ -1953,7 +1974,7 @@ window.BazaarHD2DMap = (() => {
     }
     if (dustPoints) {
       const pos = dustPoints.geometry.attributes.position;
-      for (let i = 0; i < dustVel.length; i++) {
+      for (let i = 0; i < activeDustCount; i++) {
         const v = dustVel[i];
         let x = pos.getX(i) + (v.vx + Math.sin(elapsed + v.phase) * 0.12) * dt;
         let y = pos.getY(i) + v.vy * dt;
@@ -1968,7 +1989,7 @@ window.BazaarHD2DMap = (() => {
       fireflyPoints.material.opacity += (tp.fireflyOpacity - fireflyPoints.material.opacity) * tLerp;
       if (fireflyPoints.material.opacity > 0.02) {
         const pos = fireflyPoints.geometry.attributes.position;
-        for (let i = 0; i < fireflyVel.length; i++) {
+        for (let i = 0; i < activeFireflyCount; i++) {
           const f = fireflyVel[i];
           pos.setXYZ(i, f.bx + Math.sin(elapsed * f.spd + f.phase) * 1.6, f.by + Math.sin(elapsed * f.spd * 1.4 + f.phase) * 0.55, f.bz + Math.cos(elapsed * f.spd * 0.9 + f.phase) * 1.6);
         }
@@ -1999,7 +2020,7 @@ window.BazaarHD2DMap = (() => {
     getDungeonPortalState, getInteractableState, triggerInteract, getMinimapData,
     toggleTimeOfDay, getTimeOfDay, getBounds: () => BOUNDS,
     screenToWorld, addEntityMesh, removeEntityMesh,
-    getScene: () => scene, getCamera: () => camera,
+    getScene: () => scene, getCamera: () => camera, getRenderer: () => renderer,
     cycleCameraPreset, adjustZoom, setDebugColliders,
     getCameraName: () => CAMERA_PRESETS[camPresetIdx].name,
   };
