@@ -36,7 +36,6 @@
       touch-action: none;
     }
 
-    /* ฟิลเตอร์ Tilt-Shift เบลอระยะใกล้-ไกลสไตล์ HD-2D */
     .dof-top, .dof-bottom {
       position: fixed;
       left: 0;
@@ -73,7 +72,6 @@
       );
     }
 
-    /* กรอบ UI สไตล์ Dark Fantasy Bronze */
     .panel-bronze {
       background: linear-gradient(180deg, rgba(26, 18, 12, 0.94), rgba(10, 7, 4, 0.97));
       border: 2px solid var(--bronze);
@@ -83,9 +81,7 @@
       box-shadow: 0 10px 28px rgba(0, 0, 0, 0.85);
     }
 
-    /* =======================================================
-       1. มุมซ้ายบน: RPG UNIT FRAME (Portrait + HP / MP / Dash)
-       ======================================================= */
+    /* 1. มุมซ้ายบน: RPG UNIT FRAME */
     .unit-frame {
       position: fixed;
       top: 16px;
@@ -255,9 +251,7 @@
       border: 1px solid rgba(140, 93, 39, 0.35);
     }
 
-    /* =======================================================
-       2. มุมขวาบน: ZONE & TIME BADGE + CINEMATIC BANNER
-       ======================================================= */
+    /* 2. มุมขวาบน: ZONE & TIME BADGE + CINEMATIC BANNER */
     .zone-badge {
       position: fixed;
       top: 16px;
@@ -287,7 +281,6 @@
     }
     .time-pill:hover { color: #fde047; }
 
-    /* ป้ายชื่อโซน Cinematic กลางจอ */
     #zone-banner {
       position: fixed;
       top: 15%;
@@ -325,7 +318,6 @@
       text-shadow: 0 3px 14px rgba(0, 0, 0, 0.95), 0 0 18px rgba(251, 191, 36, 0.38);
     }
 
-    /* ป้ายแจ้งเตือนโต้ตอบ [F] / นั่งพัก */
     #interact-prompt {
       display: none;
       position: fixed;
@@ -343,7 +335,6 @@
       50% { transform: translateX(-50%) translateY(-4px); }
     }
 
-    /* กล่องข้อความสนทนา / แจ้งเตือน */
     #toast-box {
       display: none;
       position: fixed;
@@ -360,9 +351,7 @@
       border-color: #eab308;
     }
 
-    /* =======================================================
-       3. ด้านล่างกลาง: RPG SKILL & ACTION HOTBAR
-       ======================================================= */
+    /* 3. ด้านล่างกลาง: RPG SKILL & ACTION HOTBAR */
     .action-dock {
       position: fixed;
       bottom: 16px;
@@ -499,9 +488,7 @@
       transition: width 0.25s ease;
     }
 
-    /* =======================================================
-       4. มุมขวาล่าง: เรดาร์มินิแมพวงกลมสไตล์ Octopath
-       ======================================================= */
+    /* 4. มุมขวาล่าง: เรดาร์มินิแมพวงกลม */
     .minimap-wrap {
       position: fixed;
       right: 18px;
@@ -540,9 +527,7 @@
       box-shadow: 0 4px 10px rgba(0, 0, 0, 0.7);
     }
 
-    /* =======================================================
-       4B. ปุ่มควบคุมบนมือถือ (ซ่อนบน PC เป็นค่าเริ่มต้น)
-       ======================================================= */
+    /* 4B. ปุ่มควบคุมบนมือถือ (ซ่อนบน PC เป็นค่าเริ่มต้น) */
     #touch-joystick-zone {
       display: none;
       position: fixed;
@@ -575,7 +560,7 @@
       display: none;
       position: fixed;
       right: 16px;
-      bottom: 158px;
+      bottom: 112px;
       z-index: 29;
       flex-direction: column;
       align-items: flex-end;
@@ -587,6 +572,11 @@
     }
     body.touch-mode #touch-action-pad {
       display: flex;
+    }
+    body.touch-mode .dof-top,
+    body.touch-mode .dof-bottom,
+    body.touch-mode .vignette-layer {
+      display: none;
     }
 
     .touch-row {
@@ -631,7 +621,7 @@
     }
 
     @media (max-width: 768px) {
-      .dof-top, .dof-bottom { display: none; }
+      .dof-top, .dof-bottom, .vignette-layer { display: none; }
       .unit-frame {
         top: 10px;
         left: 10px;
@@ -700,9 +690,7 @@
       .sheet-body { grid-template-columns: 1fr; }
     }
 
-    /* =======================================================
-       5. MODALS: หน้าต่างเลือกอาชีพ [TAB], ดันเจี้ยน, ปุ่มควบคุม [H]
-       ======================================================= */
+    /* 5. MODALS */
     .modal-backdrop {
       display: none;
       position: fixed;
@@ -902,7 +890,6 @@
     </div>
   </div>
 
-  <!-- ปุ่มเครื่องมือย่อยใต้ Unit Frame -->
   <div class="util-strip">
     <button id="btn-open-class" class="u-btn" title="เปลี่ยนอาชีพ [TAB]">⚔ อาชีพ [TAB]</button>
     <button id="hud-sound-btn" class="u-btn" title="เปิด/ปิดเสียง [M]">🔊 เสียง</button>
@@ -918,7 +905,6 @@
     <div id="hud-time-toggle" class="time-pill" title="คลิกหรือกด [T] เพื่อสลับช่วงเวลา">☀ กลางวัน [T]</div>
   </div>
 
-  <!-- ป้ายชื่อโซน Cinematic กลางจอ -->
   <div id="zone-banner">
     <div class="banner-sub" id="banner-sub">ENTERING REGION</div>
     <div class="banner-line"></div>
@@ -926,13 +912,11 @@
     <div class="banner-line"></div>
   </div>
 
-  <!-- ป้ายแจ้งเตือนโต้ตอบ [F] / นั่งพัก -->
   <div id="interact-prompt" class="panel-bronze">
     <div id="interact-tag" style="font-size:10px;color:#e879f9;font-weight:800;letter-spacing:0.14em;">INTERACT</div>
     <div id="interact-label" style="font-size:13px;color:#fef08a;font-weight:800;margin-top:2px;">กด [F]</div>
   </div>
 
-  <!-- กล่องข้อความสนทนา / แจ้งเตือน -->
   <div id="toast-box" class="panel-bronze"></div>
 
   <!-- 3. ด้านล่างกลาง: RPG SKILL & ACTION HOTBAR -->
@@ -1090,7 +1074,6 @@
     </div>
   </div>
 
-  <!-- โหลด Three.js และโมดูลแยกส่วนตามลำดับการพึ่งพา -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <script src="js/asset_loader.js"></script>
   <script src="js/biome_forest.js"></script>
@@ -1249,6 +1232,53 @@
       const chibiMesh = ChibiCharacter.createCharacterMesh(hero.classId, hero.tier2Id);
       BazaarHD2DMap.addEntityMesh(chibiMesh);
 
+      const keys = new Set();
+      let pointerClientX = window.innerWidth * 0.5;
+      let pointerClientY = window.innerHeight * 0.5;
+      let hasPointer = false;
+      let isAttackHeld = false;
+      let isRightMoveHeld = false;
+      let showColliders = false;
+      let isTouchMode = false;
+
+      let joyTouchId = null;
+      let joyMoveX = 0;
+      let joyMoveZ = 0;
+      let joySprint = false;
+
+      const joyZone = document.getElementById('touch-joystick-zone');
+      const joyKnob = document.getElementById('touch-joystick-knob');
+
+      function applyMobilePerformanceMode(mobile) {
+        const renderer = BazaarHD2DMap.getRenderer ? BazaarHD2DMap.getRenderer() : null;
+        if (renderer) {
+          renderer.setPixelRatio(mobile ? Math.min(window.devicePixelRatio || 1, 1.15) : Math.min(window.devicePixelRatio || 1, 2));
+          renderer.shadowMap.enabled = !mobile;
+          renderer.shadowMap.needsUpdate = true;
+        }
+        if (window.HD2DAtmosphere && HD2DAtmosphere.setLowQuality) {
+          HD2DAtmosphere.setLowQuality(mobile);
+        }
+      }
+
+      function resetJoystick() {
+        joyTouchId = null;
+        joyMoveX = 0;
+        joyMoveZ = 0;
+        joySprint = false;
+        joyKnob.style.transform = 'translate(0px, 0px)';
+      }
+
+      function detectTouchMode() {
+        const coarse = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+        const hasTouch = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
+        const narrowScreen = window.innerWidth <= 768;
+        isTouchMode = Boolean((coarse && (hasTouch || narrowScreen)) || (hasTouch && narrowScreen));
+        document.body.classList.toggle('touch-mode', isTouchMode);
+        if (!isTouchMode) resetJoystick();
+        applyMobilePerformanceMode(isTouchMode);
+      }
+
       function isInsideBuilding() {
         return Boolean(window.Interiors && Interiors.isInside());
       }
@@ -1261,7 +1291,7 @@
       const groundFx = [];
       function spawnGroundRing(x, y, z, colorHex, startScale, endScale, duration) {
         const mesh = new THREE.Mesh(
-          new THREE.RingGeometry(0.32, 0.48, 22),
+          new THREE.RingGeometry(0.32, 0.48, isTouchMode ? 14 : 22),
           new THREE.MeshBasicMaterial({
             color: colorHex,
             side: THREE.DoubleSide,
@@ -1679,39 +1709,6 @@
         mmCtx.restore();
       }
 
-      const keys = new Set();
-      let pointerClientX = window.innerWidth * 0.5;
-      let pointerClientY = window.innerHeight * 0.5;
-      let hasPointer = false;
-      let isAttackHeld = false;
-      let isRightMoveHeld = false;
-      let showColliders = false;
-
-      let joyTouchId = null;
-      let joyMoveX = 0;
-      let joyMoveZ = 0;
-      let joySprint = false;
-
-      const joyZone = document.getElementById('touch-joystick-zone');
-      const joyKnob = document.getElementById('touch-joystick-knob');
-
-      function resetJoystick() {
-        joyTouchId = null;
-        joyMoveX = 0;
-        joyMoveZ = 0;
-        joySprint = false;
-        joyKnob.style.transform = 'translate(0px, 0px)';
-      }
-
-      function detectTouchMode() {
-        const coarse = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
-        const hasTouch = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
-        const narrowScreen = window.innerWidth <= 768;
-        const enabled = Boolean((coarse && (hasTouch || narrowScreen)) || (hasTouch && narrowScreen));
-        document.body.classList.toggle('touch-mode', enabled);
-        if (!enabled) resetJoystick();
-      }
-
       detectTouchMode();
       window.addEventListener('resize', detectTouchMode);
       if (window.matchMedia) {
@@ -1719,7 +1716,20 @@
         if (mq.addEventListener) mq.addEventListener('change', detectTouchMode);
       }
 
-      function aimAtPointer() {
+      function aimForAction(useTouchFacing) {
+        if (useTouchFacing) {
+          if (Math.hypot(joyMoveX, joyMoveZ) > 0.14) {
+            const len = Math.hypot(joyMoveX, joyMoveZ);
+            hero.attackDirX = joyMoveX / len;
+            hero.attackDirZ = joyMoveZ / len;
+            hero.facingAngle = Math.atan2(hero.attackDirX, hero.attackDirZ);
+          } else {
+            hero.attackDirX = Math.sin(hero.facingAngle);
+            hero.attackDirZ = Math.cos(hero.facingAngle);
+          }
+          return;
+        }
+
         const worldPt = hasPointer ? BazaarHD2DMap.screenToWorld(pointerClientX, pointerClientY, hero.y) : null;
         if (worldPt) {
           const dx = worldPt.x - hero.x;
@@ -1736,12 +1746,12 @@
         hero.attackDirZ = Math.cos(hero.facingAngle);
       }
 
-      function performAttack() {
+      function performAttack(useTouchFacing = isTouchMode) {
         if (isAnyModalOpen() || hero.attackCd > 0 || hero.dashTimer > 0) return;
         if (window.SoundEngine) SoundEngine.unlock();
         standOrWakeHero();
 
-        aimAtPointer();
+        aimForAction(useTouchFacing);
         hero.moveTarget = null;
         hero.attackCd = 0.32;
         hero.attackLockTimer = 0.24;
@@ -1761,7 +1771,7 @@
         spawnGroundRing(fxX, fxY, fxZ, getCurrentAccent(), 0.45, 1.45, 0.22);
       }
 
-      function castSkill(slotIdx) {
+      function castSkill(slotIdx, useTouchFacing = isTouchMode) {
         if (isAnyModalOpen() || hero.dashTimer > 0) return;
         if (window.SoundEngine) SoundEngine.unlock();
         const sk = getSkillsForHero()[slotIdx];
@@ -1777,7 +1787,7 @@
         }
 
         standOrWakeHero();
-        aimAtPointer();
+        aimForAction(useTouchFacing);
         hero.mp = Math.max(0, hero.mp - sk.mp);
         hero.skillCds[slotIdx] = sk.cd;
         hero.attackLockTimer = 0.28;
@@ -1972,19 +1982,19 @@
       });
       joyZone.addEventListener('touchcancel', resetJoystick);
 
-      document.getElementById('t-btn-q').addEventListener('touchstart', (e) => { e.preventDefault(); castSkill(0); }, { passive: false });
-      document.getElementById('t-btn-e').addEventListener('touchstart', (e) => { e.preventDefault(); castSkill(1); }, { passive: false });
-      document.getElementById('t-btn-r').addEventListener('touchstart', (e) => { e.preventDefault(); castSkill(2); }, { passive: false });
+      document.getElementById('t-btn-q').addEventListener('touchstart', (e) => { e.preventDefault(); castSkill(0, true); }, { passive: false });
+      document.getElementById('t-btn-e').addEventListener('touchstart', (e) => { e.preventDefault(); castSkill(1, true); }, { passive: false });
+      document.getElementById('t-btn-r').addEventListener('touchstart', (e) => { e.preventDefault(); castSkill(2, true); }, { passive: false });
       document.getElementById('t-btn-f').addEventListener('touchstart', (e) => { e.preventDefault(); handleInteractKeyF(); }, { passive: false });
       document.getElementById('t-btn-dash').addEventListener('touchstart', (e) => { e.preventDefault(); performDash(joyMoveX, joyMoveZ); }, { passive: false });
-      document.getElementById('t-btn-atk').addEventListener('touchstart', (e) => { e.preventDefault(); isAttackHeld = true; performAttack(); }, { passive: false });
+      document.getElementById('t-btn-atk').addEventListener('touchstart', (e) => { e.preventDefault(); isAttackHeld = true; performAttack(true); }, { passive: false });
       document.getElementById('t-btn-atk').addEventListener('touchend', () => { isAttackHeld = false; });
       document.getElementById('t-btn-atk').addEventListener('touchcancel', () => { isAttackHeld = false; });
 
-      document.getElementById('slot-lmb').addEventListener('click', performAttack);
-      document.getElementById('slot-q').addEventListener('click', () => castSkill(0));
-      document.getElementById('slot-e').addEventListener('click', () => castSkill(1));
-      document.getElementById('slot-r').addEventListener('click', () => castSkill(2));
+      document.getElementById('slot-lmb').addEventListener('click', () => performAttack(false));
+      document.getElementById('slot-q').addEventListener('click', () => castSkill(0, false));
+      document.getElementById('slot-e').addEventListener('click', () => castSkill(1, false));
+      document.getElementById('slot-r').addEventListener('click', () => castSkill(2, false));
       document.getElementById('slot-dash').addEventListener('click', () => performDash(joyMoveX, joyMoveZ));
       document.getElementById('slot-sit').addEventListener('click', handleRelaxAction);
 
@@ -2018,9 +2028,9 @@
           }
         }
 
-        if (e.code === 'KeyQ' && !e.repeat) castSkill(0);
-        else if (e.code === 'KeyE' && !e.repeat) castSkill(1);
-        else if (e.code === 'KeyR' && !e.repeat) castSkill(2);
+        if (e.code === 'KeyQ' && !e.repeat) castSkill(0, false);
+        else if (e.code === 'KeyE' && !e.repeat) castSkill(1, false);
+        else if (e.code === 'KeyR' && !e.repeat) castSkill(2, false);
         else if (e.code === 'KeyV') BazaarHD2DMap.cycleCameraPreset();
         else if (e.code === 'KeyT' && !e.repeat) handleCycleTime();
         else if (e.code === 'KeyM' && !e.repeat) handleToggleSound();
@@ -2043,7 +2053,7 @@
           }
           performDash(ix, iz);
         } else if (e.code === 'KeyJ') {
-          performAttack();
+          performAttack(false);
         }
       });
 
@@ -2057,20 +2067,21 @@
 
       canvas.addEventListener('contextmenu', (e) => e.preventDefault());
       canvas.addEventListener('pointermove', (e) => {
+        if (e.pointerType === 'touch') return;
         pointerClientX = e.clientX;
         pointerClientY = e.clientY;
         hasPointer = true;
         if (isRightMoveHeld) setRightClickDestination(e.clientX, e.clientY, false);
       });
       canvas.addEventListener('pointerdown', (e) => {
-        if (isAnyModalOpen()) return;
+        if (isAnyModalOpen() || e.pointerType === 'touch') return;
         if (window.SoundEngine) SoundEngine.unlock();
         pointerClientX = e.clientX;
         pointerClientY = e.clientY;
         hasPointer = true;
         if (e.button === 0) {
           isAttackHeld = true;
-          performAttack();
+          performAttack(false);
         } else if (e.button === 2) {
           isRightMoveHeld = true;
           setRightClickDestination(e.clientX, e.clientY, true);
@@ -2090,6 +2101,7 @@
 
       let last = performance.now();
       let elapsed = 0;
+      let minimapAccum = 0;
 
       function updateSlotCooldownUi(id, curCd, maxCd) {
         const slot = document.getElementById(`slot-${id}`);
@@ -2150,7 +2162,7 @@
         const modalOpen = isAnyModalOpen();
 
         if (!modalOpen) {
-          if (isAttackHeld && hero.attackCd <= 0 && hero.dashTimer <= 0) performAttack();
+          if (isAttackHeld && hero.attackCd <= 0 && hero.dashTimer <= 0) performAttack(isTouchMode);
 
           let ix = 0, iz = 0;
           if (keys.has('KeyW') || keys.has('ArrowUp')) iz -= 1;
@@ -2225,7 +2237,7 @@
           hero.isMoving = false;
         }
 
-        if (hasPointer && !modalOpen) {
+        if (hasPointer && !modalOpen && !isTouchMode) {
           const aimPt = BazaarHD2DMap.screenToWorld(pointerClientX, pointerClientY, hero.y);
           if (aimPt) {
             aimReticle.visible = true;
@@ -2304,7 +2316,12 @@
           SoundEngine.tickMovement(dt, hero, isSprinting);
           SoundEngine.updateAmbient(dt, hero, mmData.timeId);
         }
-        drawMinimap();
+
+        minimapAccum += dt;
+        if (!isTouchMode || minimapAccum >= 0.12) {
+          minimapAccum = 0;
+          drawMinimap();
+        }
 
         requestAnimationFrame(loop);
       }
